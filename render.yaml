@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: dex-ai-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install fastapi "uvicorn[standard]" pydantic-settings
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+
+  - type: web
+    name: dex-ai-website
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    autoDeployTrigger: commit
