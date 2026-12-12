@@ -18,6 +18,10 @@ The starter configuration is `sources.initial.json`:
 
 The Wikimedia Wikipedia dataset card lists CC-BY-SA-3.0 and GFDL. The AksaraLLM dataset card lists CC-BY-SA-4.0. Preserve attribution and comply with the applicable share-alike terms; review the original dataset cards and source content before any public/commercial release. Wikipedia text is encyclopedic, not conversational, so this corpus alone will not teach natural chat behavior.
 
+## Notebook smoke test (10 languages)
+
+Open the current notebook from GitHub/Colab: `DEX_AI_Dataset_Smoke_Test.ipynb`. Its version marker is `DEX-DATASET-SMOKE-10-v2`. If Colab shows the old 8-language cell, reload the notebook from the GitHub link rather than running the cached copy. Run the install cell, then the test cell, then the download cell. The test creates `dex_ai_dataset_smoke_test_v2.jsonl` and `dex_ai_dataset_smoke_test_v2_summary.json`. The summary reports each language independently and validates every JSONL line. A language error means the smoke test has not passed; do not treat partial output as a successful 10-language test.
+
 ## Setup
 
 From the repository root:
