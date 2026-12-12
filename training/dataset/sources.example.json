@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "dataset": "REPLACE_WITH_DATASET_ID",
+      "config": null,
+      "split": "train",
+      "text_column": "text",
+      "language": "id",
+      "max_rows": 100000
+    }
+  ]
+}
