@@ -1,0 +1,68 @@
+{
+  "sources": [
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "ace",
+      "split": "train",
+      "text_column": "text",
+      "language": "ace",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "jv",
+      "split": "train",
+      "text_column": "text",
+      "language": "jv",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "su",
+      "split": "train",
+      "text_column": "text",
+      "language": "su",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "min",
+      "split": "train",
+      "text_column": "text",
+      "language": "min",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "bug",
+      "split": "train",
+      "text_column": "text",
+      "language": "bug",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "ban",
+      "split": "train",
+      "text_column": "text",
+      "language": "ban",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "bjn",
+      "split": "train",
+      "text_column": "text",
+      "language": "bjn",
+      "max_rows": 5000
+    },
+    {
+      "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
+      "config": "mad",
+      "split": "train",
+      "text_column": "text",
+      "language": "mad",
+      "max_rows": 5000
+    }
+  ]
+}
