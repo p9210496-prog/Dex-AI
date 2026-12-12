@@ -20,7 +20,7 @@ The Wikimedia Wikipedia dataset card lists CC-BY-SA-3.0 and GFDL. The AksaraLLM 
 
 ## Notebook smoke test (10 languages)
 
-Open the current notebook from GitHub/Colab: `DEX_AI_Dataset_Smoke_Test.ipynb`. Its version marker is `DEX-DATASET-SMOKE-10-v2`. If Colab shows the old 8-language cell, reload the notebook from the GitHub link rather than running the cached copy. Run the install cell, then the test cell, then the download cell. The test creates `dex_ai_dataset_smoke_test_v2.jsonl` and `dex_ai_dataset_smoke_test_v2_summary.json`. The summary reports each language independently and validates every JSONL line. A language error means the smoke test has not passed; do not treat partial output as a successful 10-language test.
+Open the current notebook from GitHub/Colab: `DEX_AI_Dataset_Smoke_Test.ipynb`. Its version marker is `DEX-DATASET-SMOKE-10-v3`. The v3 test scans up to 20,000 rows per language, removes exact duplicates, rejects short texts and common Wikipedia markup/navigation, and reports rejection reasons. If Colab shows the old 8-language cell, reload the notebook from the GitHub link rather than running the cached copy. Run the install cell, then the test cell, then the download cell. The test creates `dex_ai_dataset_smoke_test_v3.jsonl` and `dex_ai_dataset_smoke_test_v3_summary.json`. The summary reports accepted counts and rejected reasons per language and validates every JSONL line. A language with fewer than 25 accepted unique samples means the test has not passed. The filter is only a first-pass heuristic; manually review language correctness and content quality before training.
 
 ## Setup
 
