@@ -14,7 +14,7 @@ def clean_text(value):
     if not isinstance(value, str):
         return ""
     value = unicodedata.normalize("NFC", value)
-    value = re.sub(r"\\s+", " ", value).strip()
+    value = re.sub(r"\s+", " ", value).strip()
     return value
 
 
@@ -65,8 +65,8 @@ def main():
                 seen.add(fingerprint)
 
                 record = {"language": source["language"], "text": text, "source": source["dataset"]}
-                records.write(json.dumps(record, ensure_ascii=False) + "\\n")
-                corpus.write(text + "\\n")
+                records.write(json.dumps(record, ensure_ascii=False) + "\n")
+                corpus.write(text + "\n")
                 counts[source["language"]] += 1
                 source_counts[source["dataset"]] += 1
 
@@ -77,7 +77,7 @@ def main():
         "note": "Review dataset licenses, quality, language labels, and balance before training."
     }
     (args.out / "summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8"
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
