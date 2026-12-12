@@ -23,6 +23,8 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("training/data"))
     parser.add_argument("--min-chars", type=int, default=20)
+    parser.add_argument("--max-per-language", type=int, default=50000,
+                        help="Maximum accepted records per language across all sources; use 0 for no limit.")
     args = parser.parse_args()
 
     config = json.loads(args.config.read_text(encoding="utf-8"))
@@ -59,22 +61,26 @@ def main():
                 text = clean_text(row.get(source["text_column"]))
                 if len(text) < args.min_chars:
                     continue
-                fingerprint = text.casefold()
+                language = source["language"]
+                if args.max_per_language > 0 and counts[language] >= args.max_per_language:
+                    continue
+                fingerprint = (language, text.casefold())
                 if fingerprint in seen:
                     continue
                 seen.add(fingerprint)
 
-                record = {"language": source["language"], "text": text, "source": source["dataset"]}
+                record = {"language": language, "text": text, "source": source["dataset"]}
                 records.write(json.dumps(record, ensure_ascii=False) + "\n")
                 corpus.write(text + "\n")
-                counts[source["language"]] += 1
+                counts[language] += 1
                 source_counts[source["dataset"]] += 1
 
     summary = {
         "records_total": sum(counts.values()),
         "records_by_language": dict(sorted(counts.items())),
         "records_by_source": dict(sorted(source_counts.items())),
-        "note": "Review dataset licenses, quality, language labels, and balance before training."
+        "max_records_per_language": args.max_per_language,
+        "note": "Deduplication is per language. Review licenses, quality, language labels, and balance before training."
     }
     (args.out / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
