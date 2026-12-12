@@ -1,0 +1,6 @@
+{
+  "sources": [
+    {"dataset":"ripkiiiii/cleanesia","split":"train","text_column":"text","language":"id","max_rows":50000,"source_note":"Candidate only; verify provenance and source-level rights."},
+    {"dataset":"NNEngine/Gutenberg-Clean","split":"train","text_column":"text","language":"en","max_rows":50000,"source_note":"Candidate only; verify dataset card and Project Gutenberg terms."}
+  ]
+}
