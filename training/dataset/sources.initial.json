@@ -1,6 +1,22 @@
 {
   "sources": [
     {
+      "dataset": "wikimedia/wikipedia",
+      "config": "20231101.id",
+      "split": "train",
+      "text_column": "text",
+      "language": "id",
+      "max_rows": 20000
+    },
+    {
+      "dataset": "wikimedia/wikipedia",
+      "config": "20231101.en",
+      "split": "train",
+      "text_column": "text",
+      "language": "en",
+      "max_rows": 20000
+    },
+    {
       "dataset": "AksaraLLM/aksara-bahasa-daerah-v1",
       "config": "ace",
       "split": "train",
