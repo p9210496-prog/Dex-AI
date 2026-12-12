@@ -26,9 +26,10 @@ def main():
     alphabet = sorted(set(text))
     stoi = {char: index for index, char in enumerate(alphabet)}
     encoded = torch.tensor([stoi[char] for char in text], dtype=torch.long)
-    split = max(args.block_size + 1, int(len(encoded) * 0.9))
+    split = int(len(encoded) * 0.9)
+    if split <= args.block_size + 1:
+        raise ValueError("Training corpus is too short; add more text or reduce --block-size")
     train_data = encoded[:split]
-    val_data = encoded[split:] if len(encoded) - split > args.block_size else encoded[:split]
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = DEXLanguageModel(vocab_size=len(alphabet), block_size=args.block_size).to(device)
