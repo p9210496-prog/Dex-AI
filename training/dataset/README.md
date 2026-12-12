@@ -1,6 +1,22 @@
 # DEX AI multilingual dataset pipeline
 
-This pipeline prepares permitted text datasets for DEX AI training. It does not download model weights and does not use a pretrained language model.
+This pipeline prepares text datasets for DEX AI training. It does not download model weights and does not use a pretrained language model.
+
+## Initial language scope
+
+The initial target is 10 languages:
+- Indonesian (`id`) and English (`en`) as the two main languages.
+- Acehnese (`ace`), Javanese (`jv`), Sundanese (`su`), Minangkabau (`min`), Buginese (`bug`), Balinese (`ban` is the dataset's language code for Banjar? No — see note below), Banjarese (`bjn`), and Madurese (`mad`).
+
+**Language-code note:** In the AksaraLLM dataset, `ban` is Balinese and `bjn` is Banjar. The dataset's own language labels are retained in the source configuration. Confirmed regional coverage: Acehnese, Javanese, Sundanese, Minangkabau, Buginese, Balinese, Banjarese, and Madurese.
+
+## Initial source configuration
+
+The starter configuration is `sources.initial.json`:
+- Indonesian and English: `wikimedia/wikipedia`, configs `20231101.id` and `20231101.en`.
+- Eight regional languages: `AksaraLLM/aksara-bahasa-daerah-v1`, one config per language.
+
+The Wikimedia Wikipedia dataset card lists CC-BY-SA-3.0 and GFDL. The AksaraLLM dataset card lists CC-BY-SA-4.0. Preserve attribution and comply with the applicable share-alike terms; review the original dataset cards and source content before any public/commercial release. Wikipedia text is encyclopedic, not conversational, so this corpus alone will not teach natural chat behavior.
 
 ## Setup
 
@@ -10,29 +26,21 @@ From the repository root:
 pip install -r training/dataset/requirements.txt
 ```
 
-## Configure sources
+## Configure and run
 
-Copy `sources.example.json` to `sources.json` and replace the example dataset ID with a real Hugging Face dataset ID that you have checked for:
-- a suitable license allowing the intended use,
-- the correct language and text column,
-- quality and provenance,
-- the dataset's terms and access requirements.
+Copy `sources.initial.json` to `sources.json` only after reviewing the source licenses and intended use. Then run:
 
-Do not commit private data, credentials, or datasets whose licenses do not permit your intended use.
+```bash
+python training/dataset/prepare.py --config training/dataset/sources.json --out training/data
+```
 
 Each source needs:
 - `dataset`: Hugging Face dataset ID
 - `config`: optional dataset configuration name
 - `split`: dataset split, usually `train`
 - `text_column`: column containing text
-- `language`: one code from `languages.json`
+- `language`: language code used in DEX AI records
 - `max_rows`: optional row limit
-
-## Run
-
-```bash
-python training/dataset/prepare.py --config training/dataset/sources.json --out training/data
-```
 
 The pipeline writes:
 - `training/data/combined.jsonl`: records with language codes and text
@@ -41,4 +49,4 @@ The pipeline writes:
 
 ## Important
 
-The 50-language list is a target coverage list, not a claim that data has already been collected. Start with a small, balanced, legally usable sample and inspect it before scaling. The current character-level training script is only a prototype. SentencePiece is included as a dependency for the next tokenizer integration step; this pipeline does not yet train or apply that tokenizer.
+The initial configuration is a small capped starting point, not a finished training corpus. Inspect samples, language labels, duplicates, quality, attribution and balance before scaling. The 50-language list remains a future coverage target, not a claim that data has already been collected. The current character-level training script is only a prototype. SentencePiece is included as a dependency for future tokenizer integration; this pipeline does not yet train or apply that tokenizer.
