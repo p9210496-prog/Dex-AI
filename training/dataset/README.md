@@ -6,7 +6,7 @@ This pipeline prepares text datasets for DEX AI training. It does not download m
 
 The initial target is 10 languages:
 - Indonesian (`id`) and English (`en`) as the two main languages.
-- Acehnese (`ace`), Javanese (`jv`), Sundanese (`su`), Minangkabau (`min`), Buginese (`bug`), Balinese (`ban` is the dataset's language code for Banjar? No — see note below), Banjarese (`bjn`), and Madurese (`mad`).
+- Acehnese (`ace`), Javanese (`jv`), Sundanese (`su`), Minangkabau (`min`), Buginese (`bug`), Balinese (`ban`), Banjarese (`bjn`), and Madurese (`mad`).
 
 **Language-code note:** In the AksaraLLM dataset, `ban` is Balinese and `bjn` is Banjar. The dataset's own language labels are retained in the source configuration. Confirmed regional coverage: Acehnese, Javanese, Sundanese, Minangkabau, Buginese, Balinese, Banjarese, and Madurese.
 
