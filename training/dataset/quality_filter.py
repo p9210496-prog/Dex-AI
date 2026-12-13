@@ -17,10 +17,13 @@ URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
 EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
 CONTACT_CONTEXT_RE = re.compile(r"\b(?:tel(?:p)?\.?|phone|mobile|hp|whatsapp|wa|hubungi|kontak|contact|call|sms)\b", re.I)
+# Require an explicit online-gambling phrase; generic words such as
+# "casino", "taruhan", "poker", or "situs resmi" also occur in neutral prose.
 GAMBLING_RE = re.compile(
     r"\b(?:judi\s+online|situs\s+judi|slot\s+(?:online|gacor)|"
-    r"mesin\s+slot|slot\s+gacor|togel|gacor|casino|kasino|"
-    r"betting|taruhan|poker|sabung\s+ayam|maxwin)\b", re.I
+    r"mesin\s+slot|slot\s+gacor|togel\s+online|situs\s+togel|"
+    r"casino\s+online|kasino\s+online|betting\s+online|"
+    r"taruhan\s+online|poker\s+online|maxwin)\b", re.I
 )
 COMMERCIAL_RE = re.compile(
     r"\b(?:daftar\s+(?:sekarang|akun)|register\s+now|login\s+sekarang|"
