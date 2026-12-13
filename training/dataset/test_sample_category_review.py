@@ -11,10 +11,19 @@ class CategoryReviewSamplingTests(unittest.TestCase):
             {"domain_category": "mixed_or_uncertain", "text": f"mixed {i}"}
             for i in range(32)
         ]
+        rows += [
+            {"domain_category": "news", "text": f"news {i}"}
+            for i in range(31)
+        ] + [
+            {"domain_category": "encyclopedia_reference", "text": f"reference {i}"}
+            for i in range(33)
+        ]
         selected, available = sample_rows(rows, per_category=30, seed=7)
-        self.assertEqual(len(selected), 60)
+        self.assertEqual(len(selected), 120)
         self.assertEqual(available["general_or_unclassified"], 35)
         self.assertEqual(available["mixed_or_uncertain"], 32)
+        self.assertEqual(available["news"], 31)
+        self.assertEqual(available["encyclopedia_reference"], 33)
 
     def test_sampling_is_reproducible(self):
         rows = [{"domain_category": "general_or_unclassified", "text": str(i)}
