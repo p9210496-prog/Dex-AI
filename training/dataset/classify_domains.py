@@ -21,10 +21,10 @@ PATTERNS = {
         r"undang[- ]undang|lembaran\s+negara|dengan\s+rahmat\s+tuhan|"
         r"mengingat\s*:|menimbang\s*:|memutuskan\s*:|peraturan\s+daerah)\b", re.I),
     "news": re.compile(
-        r"(?:\\(ANTARA\\)|\\b(?:menurut\\s+laporan|usai\\s+pertandingan|"
+        r"\\bANTARA\\b|\\b(?:menurut\\s+laporan|usai\\s+pertandingan|"
         r"dilansir\\s+dari|kantor\\s+berita|dalam\\s+konferensi\\s+pers)\\b|"
         r"\\bkata\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+){0,3},?\\s*"
-        r"(?:Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\\b)", re.I),
+        r"(?:Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\\b", re.I),
     "literature": re.compile(
         r"\b(?:project\s+gutenberg|chapter\s+\d+|bab\s+\d+|"
         r"once\s+upon\s+a\s+time|enter\s+[A-Z][a-z]+|"
