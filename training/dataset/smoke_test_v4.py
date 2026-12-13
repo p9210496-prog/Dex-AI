@@ -238,7 +238,9 @@ def evaluate_smoke_gate(
     required_repositories: set[str],
     target: int = SAMPLES_PER_LANGUAGE,
 ) -> dict[str, Any]:
-    coverage = {lang: int(counts_by_language.get(lang, 0)) >= target for lang in TARGET_LANGUAGES}
+    # This argument must be the actual number of rows written to samples.jsonl,
+    # not the larger pool of eligible candidates scanned from each source.
+    coverage = {lang: int(counts_by_language.get(lang, 0)) == target for lang in TARGET_LANGUAGES}
     all_coverage = all(coverage.values())
     metadata_ok = required_repositories.issubset(verified_repositories)
     passed = all_coverage and not source_errors and not validation_errors and metadata_ok
@@ -276,6 +278,7 @@ def run_pipeline(
     samples: list[dict[str, Any]] = []
     quarantine_path = output_dir / "quarantine.jsonl"
     quarantine_total = 0
+    global_fingerprints: set[str] = set()
 
     with quarantine_path.open("w", encoding="utf-8") as quarantine_file:
         for spec in SOURCE_SPECS:
@@ -303,7 +306,8 @@ def run_pipeline(
                 )
                 rng = random.Random(f"{seed}:{lang}")
                 reservoir: list[dict[str, Any]] = []
-                fingerprints: set[str] = set()
+                # One global set catches exact cross-language leakage as well as per-language duplicates.
+                # It stores only SHA-256 digests, never the source text.
                 eligible_seen = 0
 
                 for row_number, row in enumerate(stream, start=1):
@@ -326,7 +330,7 @@ def run_pipeline(
                             reasons.append("language_mismatch_or_low_confidence")
 
                     fingerprint = normalized_fingerprint(text_value) if text_value else ""
-                    if not reasons and fingerprint in fingerprints:
+                    if not reasons and fingerprint in global_fingerprints:
                         reasons.append("duplicate_text")
                     if reasons:
                         reason_list = sorted(set(reasons))
@@ -344,7 +348,7 @@ def run_pipeline(
                         quarantine_total += 1
                         continue
 
-                    fingerprints.add(fingerprint)
+                    global_fingerprints.add(fingerprint)
                     eligible_seen += 1
                     item = {
                         "language": lang,
@@ -391,8 +395,12 @@ def run_pipeline(
 
     verified_repositories = set(metadata_cache)
     required_repositories = {spec["dataset"] for spec in SOURCE_SPECS}
+    sampled_counts_by_language = {
+        lang: sum(1 for row in samples if row["language"] == lang)
+        for lang in TARGET_LANGUAGES
+    }
     gate = evaluate_smoke_gate(
-        counts_by_language, source_errors, validation_errors,
+        sampled_counts_by_language, source_errors, validation_errors,
         verified_repositories, required_repositories, samples_per_language,
     )
 
@@ -403,6 +411,7 @@ def run_pipeline(
         "samples_per_language_target": samples_per_language,
         "max_scan_per_language": max_scan_per_language,
         "candidate_rows_by_language": counts_by_language,
+        "sampled_counts_by_language": sampled_counts_by_language,
         "scanned_rows_by_language": scanned_by_language,
         "sampled_rows_by_language": {
             lang: sum(1 for row in samples if row["language"] == lang)
