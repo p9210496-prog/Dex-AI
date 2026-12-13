@@ -154,8 +154,8 @@ class SmokeTestV4IntegrationTests(unittest.TestCase):
         import smoke_test_v4 as pipeline
 
         class FakeLanguage:
-            INDONESIAN = "INDONESIAN"
-            ENGLISH = "ENGLISH"
+            INDONESIAN = types.SimpleNamespace(name="INDONESIAN")
+            ENGLISH = types.SimpleNamespace(name="ENGLISH")
 
         class FakeDetector:
             def compute_language_confidence_values(self, text):
