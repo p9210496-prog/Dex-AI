@@ -13,6 +13,11 @@ class QualityFilterTests(unittest.TestCase):
         _, reasons = inspect_row({"text": text})
         self.assertNotIn("likely_gambling_promotion", reasons)
 
+    def test_neutral_encyclopedia_prose_is_not_gambling_promotion(self):
+        text = ("Sejarah kota ini membahas casino, taruhan masyarakat, dan situs resmi pemerintah. " * 4)
+        _, reasons = inspect_row({"text": text})
+        self.assertNotIn("likely_gambling_promotion", reasons)
+
     def test_travel_slot_availability_is_not_gambling(self):
         text = ("Slot tersedia untuk paket wisata Raja Ampat, hubungi tim perjalanan untuk informasi lengkap. " * 4)
         _, reasons = inspect_row({"text": text})
