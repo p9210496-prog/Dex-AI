@@ -16,14 +16,17 @@ from pathlib import Path
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
 EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
+CONTACT_CONTEXT_RE = re.compile(r"\b(?:tel(?:p)?\.?|phone|mobile|hp|whatsapp|wa|hubungi|kontak|contact|call|sms)\b", re.I)
 GAMBLING_RE = re.compile(
-    r"\b(?:slot|slots|judi|jud[iy]|togel|gacor|casino|kasino|"
-    r"betting|taruhan|jackpot|maxwin|poker|sabung\s+ayam)\b", re.I
+    r"\b(?:judi\s+online|situs\s+judi|slot\s+(?:online|gacor)|"
+    r"mesin\s+slot|slot\s+gacor|togel|gacor|casino|kasino|"
+    r"betting|taruhan|poker|sabung\s+ayam|maxwin)\b", re.I
 )
 COMMERCIAL_RE = re.compile(
-    r"\b(?:daftar|register|login|klik|click|bonus|deposit|withdraw|"
-    r"withdrawal|link\s+alternatif|situs|provider|promo|claim|"
-    r"join\s+now|play\s+now|kode\s+promo|terpercaya|terbaik)\b", re.I
+    r"\b(?:daftar\s+(?:sekarang|akun)|register\s+now|login\s+sekarang|"
+    r"bonus\s+deposit|deposit|withdraw|link\s+alternatif|"
+    r"klaim\s+bonus|claim\s+bonus|main\s+sekarang|play\s+now|"
+    r"kode\s+promo|situs\s+resmi)\b", re.I
 )
 SEO_RE = re.compile(
     r"\b(?:keyword|meta\s+description|artikel\s+terbaru|"
@@ -52,7 +55,9 @@ def inspect_row(row, min_chars=120, min_words=20):
         reasons.append("too_few_words")
     if URL_RE.search(text):
         reasons.append("contains_url")
-    if EMAIL_RE.search(text) or PHONE_RE.search(text):
+    has_email = bool(EMAIL_RE.search(text))
+    has_contextual_phone = bool(PHONE_RE.search(text) and CONTACT_CONTEXT_RE.search(text))
+    if has_email or has_contextual_phone:
         reasons.append("possible_personal_contact")
     if GAMBLING_RE.search(text) and COMMERCIAL_RE.search(text):
         reasons.append("likely_gambling_promotion")
