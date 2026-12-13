@@ -13,6 +13,21 @@ class QualityFilterTests(unittest.TestCase):
         _, reasons = inspect_row({"text": text})
         self.assertNotIn("likely_gambling_promotion", reasons)
 
+    def test_travel_slot_availability_is_not_gambling(self):
+        text = ("Slot tersedia untuk paket wisata Raja Ampat, hubungi tim perjalanan untuk informasi lengkap. " * 4)
+        _, reasons = inspect_row({"text": text})
+        self.assertNotIn("likely_gambling_promotion", reasons)
+
+    def test_government_document_numbers_are_not_contact_details(self):
+        text = ("Keputusan Bupati Nomor 050/30/HK/437.12/2026 tentang pengelolaan administrasi pemerintahan daerah. " * 4)
+        _, reasons = inspect_row({"text": text})
+        self.assertNotIn("possible_personal_contact", reasons)
+
+    def test_labeled_phone_contact_is_flagged(self):
+        text = ("Informasi layanan administrasi tersedia lengkap untuk masyarakat. " * 4) + " Hubungi WhatsApp 081234567890."
+        _, reasons = inspect_row({"text": text})
+        self.assertIn("possible_personal_contact", reasons)
+
     def test_contact_details_are_flagged(self):
         text = ("Informasi ini menjelaskan kebijakan layanan secara lengkap. " * 4) + " Hubungi admin@example.com."
         _, reasons = inspect_row({"text": text})
