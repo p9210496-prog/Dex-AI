@@ -28,7 +28,7 @@ PATTERNS = {
     ),
     "news": re.compile(
         r"(?:\(ANTARA\)|\b(?:menurut\s+laporan|usai\s+pertandingan|"
-        r"kata\s+[A-Z][a-z]+\s*,?\s*(?:Jumat|Sabtu|Minggu)|"
+        r"kata\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s*,?\s*(?:Jumat|Sabtu|Minggu)|"
         r"dilansir\s+dari)\b)", re.I
     ),
     "literature": re.compile(
