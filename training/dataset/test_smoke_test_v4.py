@@ -144,5 +144,100 @@ class SmokeTestV4Tests(unittest.TestCase):
         self.assertFalse(result["smoke_test_passed"])
 
 
+class SmokeTestV4IntegrationTests(unittest.TestCase):
+    def _run_with_fake_sources(self, root: str, mismatch_revision: bool = False):
+        import sys
+        import types
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import smoke_test_v4 as pipeline
+
+        class FakeLanguage:
+            INDONESIAN = "INDONESIAN"
+            ENGLISH = "ENGLISH"
+
+        class FakeDetector:
+            def compute_language_confidence_values(self, text):
+                code = FakeLanguage.ENGLISH if "English article" in text else FakeLanguage.INDONESIAN
+                return [types.SimpleNamespace(language=code, value=0.99)]
+
+        specs_by_key = {(s["dataset"], s["config"]): s for s in pipeline.SOURCE_SPECS}
+
+        def fake_load_dataset(dataset, config, split, streaming, revision):
+            spec = specs_by_key[(dataset, config)]
+            lang = spec["language"]
+            rows = []
+            for i in range(30):
+                if lang == "id":
+                    text = (
+                        f"Bahasa Indonesia artikel nomor {i} membahas masyarakat sejarah budaya "
+                        "pendidikan alam lingkungan tradisi setempat dengan penjelasan yang cukup rinci."
+                    )
+                elif lang == "en":
+                    text = (
+                        f"English article number {i} describes community history culture education "
+                        "environment local traditions and public life in a clear detailed explanation."
+                    )
+                else:
+                    text = (
+                        f"Artikel bahasa {lang} nomor {i} menjelaskan masyarakat sejarah budaya "
+                        "pendidikan lingkungan tradisi daerah dan kegiatan warga dengan uraian lengkap."
+                    )
+                rows.append({
+                    "text": text,
+                    "source": spec.get("expected_source"),
+                    "id": f"{lang}-{i}",
+                    "title": f"Sample {lang} {i}",
+                })
+            return iter(rows)
+
+        class FakeAPI:
+            def dataset_info(self, dataset, revision):
+                license_value = "cc-by-sa-3.0" if dataset == "wikimedia/wikipedia" else "cc-by-sa-4.0"
+                sha = ("0" * 40) if mismatch_revision else revision
+                return types.SimpleNamespace(
+                    sha=sha,
+                    card_data=types.SimpleNamespace(license=license_value),
+                )
+
+        datasets_module = types.ModuleType("datasets")
+        datasets_module.load_dataset = fake_load_dataset
+        hf_module = types.ModuleType("huggingface_hub")
+        hf_module.HfApi = FakeAPI
+        lingua_module = types.ModuleType("lingua")
+        lingua_module.Language = FakeLanguage
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch.dict(sys.modules, {
+                "datasets": datasets_module,
+                "huggingface_hub": hf_module,
+                "lingua": lingua_module,
+            }):
+                with patch.object(pipeline, "build_detector", return_value=FakeDetector()):
+                    summary = pipeline.run_pipeline(
+                        Path(temp_dir) / "out",
+                        samples_per_language=25,
+                        max_scan_per_language=30,
+                        seed=77,
+                    )
+                    sample_lines = (Path(temp_dir) / "out" / "samples.jsonl").read_text(encoding="utf-8").splitlines()
+                    return summary, sample_lines
+
+    def test_pipeline_passes_with_synthetic_ten_language_sources(self):
+        summary, sample_lines = self._run_with_fake_sources("unused")
+        self.assertTrue(summary["smoke_test_passed"])
+        self.assertFalse(summary["training_approved"])
+        self.assertEqual(len(sample_lines), 250)
+        self.assertTrue(all(value == 25 for value in summary["sampled_counts_by_language"].values()))
+
+    def test_pipeline_fails_closed_when_pinned_revision_mismatches(self):
+        summary, sample_lines = self._run_with_fake_sources("unused", mismatch_revision=True)
+        self.assertFalse(summary["smoke_test_passed"])
+        self.assertFalse(summary["training_approved"])
+        self.assertEqual(len(sample_lines), 0)
+        self.assertTrue(summary["source_errors"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
