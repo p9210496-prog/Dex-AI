@@ -1,0 +1,30 @@
+name: DEX AI dataset smoke-test regression
+
+on:
+  push:
+    paths:
+      - "training/dataset/**"
+      - ".github/workflows/dataset-smoke-test.yml"
+  pull_request:
+    paths:
+      - "training/dataset/**"
+      - ".github/workflows/dataset-smoke-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile smoke-test code
+        run: python -m py_compile training/dataset/smoke_test_v4.py training/dataset/test_smoke_test_v4.py
+      - name: Run regression tests
+        run: python -m unittest discover -s training/dataset -p "test_smoke_test_v4.py" -v
