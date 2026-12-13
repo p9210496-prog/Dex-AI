@@ -9,7 +9,7 @@ import random
 from collections import Counter
 from pathlib import Path
 
-DEFAULT_CATEGORIES = ("general_or_unclassified", "mixed_or_uncertain")
+DEFAULT_CATEGORIES = ("general_or_unclassified", "mixed_or_uncertain", "news", "encyclopedia_reference")
 
 
 def sample_rows(rows, categories=DEFAULT_CATEGORIES, per_category=30, seed=20261213):
