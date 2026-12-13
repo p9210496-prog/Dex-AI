@@ -26,9 +26,8 @@ COMMERCIAL_RE = re.compile(
     r"join\s+now|play\s+now|kode\s+promo|terpercaya|terbaik)\b", re.I
 )
 SEO_RE = re.compile(
-    r"(?:\b(?:keyword|meta\s+description|artikel\s+terbaru|"
-    r"baca\s+juga|klik\s+di\s+sini|search\s+engine)\b|"
-    r"(?:\b\w+\b[\s|,;]){12,})", re.I
+    r"\b(?:keyword|meta\s+description|artikel\s+terbaru|"
+    r"baca\s+juga|klik\s+di\s+sini|search\s+engine)\b", re.I
 )
 WIKI_ARTIFACT_RE = re.compile(
     r"\b(?:edit\s+section|jump\s+to\s+navigation|"
