@@ -54,3 +54,11 @@ DEX_AI_Dataset_Smoke_Test.ipynb is a separate 10-language source-availability te
 ## Training readiness
 
 Do not train yet merely because automated validation passed. The current character-level trainer is a prototype. Before a real multilingual training run, the project still needs a reviewed/licensed corpus, SentencePiece tokenizer training and integration, model/data configuration validation, a reproducible train/validation split, checkpoint/resume tests, and evaluation tests. The model is initialized from random weights; no pretrained model weights are used.
+
+## Reproducible 10-language smoke test v4
+
+Run `DEX_AI_Dataset_Smoke_Test.ipynb` from top to bottom in Google Colab. The notebook first installs the bounded dependencies, then runs regression tests before any dataset streaming. The implementation is in `smoke_test_v4.py`; the regression suite is `test_smoke_test_v4.py`.
+
+The two Hugging Face repositories are pinned to immutable commit revisions recorded in the script. The script checks the repository SHA and the declared dataset-card license metadata before streaming. It samples 25 unique records per language from at most 20,000 scanned rows per language using deterministic reservoir sampling (seed 20261213). It writes `samples.jsonl`, `quarantine.jsonl`, `manual_review.csv`, and `summary.json`. Email and phone details detected in rejected rows are redacted from quarantine previews.
+
+A smoke-test pass only means that all ten sample quotas, pinned-source metadata checks, and output validations passed. Indonesian and English are checked with Lingua; regional-language samples remain subject to manual language review. All 250 selected samples start in `PENDING` status. A card-level license label does not prove that every upstream item is cleared. Attribution, share-alike, provenance, privacy, safety, and intended-use review are mandatory. The script always sets `training_approved: false`; do not train from these smoke-test outputs.
