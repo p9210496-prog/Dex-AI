@@ -1,4 +1,4 @@
-"Non-destructive heuristic domain tagging for corpus review.
+"""Non-destructive heuristic domain tagging for corpus review.
 
 Labels are sampling hints, not quality or licensing decisions. Original rows are
 preserved and every output remains unapproved for training.
