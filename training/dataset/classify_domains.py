@@ -83,7 +83,7 @@ def classify(text, metadata=None):
     if PATTERNS["news"].search(text):
         return "news"
 
-    if is_encyclopedia_reference(text):
+    if is_encyclopedia_reference(text) or PATTERNS["encyclopedia"].search(text):
         return "encyclopedia_reference"
 
     labels = [name for name, pattern in PATTERNS.items()
