@@ -5,66 +5,52 @@ This pipeline prepares text datasets for DEX AI training. It does not download m
 ## Initial language scope
 
 The initial target is 10 languages:
-- Indonesian (`id`) and English (`en`) as the two main languages.
-- Acehnese (`ace`), Javanese (`jv`), Sundanese (`su`), Minangkabau (`min`), Buginese (`bug`), Balinese (`ban`), Banjarese (`bjn`), and Madurese (`mad`).
+- Indonesian (id) and English (en) as the two main languages.
+- Acehnese (ace), Javanese (jv), Sundanese (su), Minangkabau (min), Buginese (bug), Balinese (ban), Banjarese (bjn), and Madurese (mad).
 
-**Language-code note:** In the AksaraLLM dataset, `ban` is Balinese and `bjn` is Banjar. The dataset's own language labels are retained in the source configuration. Confirmed regional coverage: Acehnese, Javanese, Sundanese, Minangkabau, Buginese, Balinese, Banjarese, and Madurese.
+**Language-code note:** In the AksaraLLM dataset, ban is Balinese and bjn is Banjar. Preserve the dataset's own labels. Confirmed regional coverage: Acehnese, Javanese, Sundanese, Minangkabau, Buginese, Balinese, Banjarese, and Madurese.
 
 ## Initial source configuration
 
-The starter configuration is `sources.initial.json`:
-- Indonesian and English: `wikimedia/wikipedia`, configs `20231101.id` and `20231101.en`.
-- Eight regional languages: `AksaraLLM/aksara-bahasa-daerah-v1`, one config per language.
+The starter configuration is sources.initial.json:
+- Indonesian and English: wikimedia/wikipedia, configs 20231101.id and 20231101.en.
+- Eight regional languages: AksaraLLM/aksara-bahasa-daerah-v1, one config per language.
 
-The Wikimedia Wikipedia dataset card lists CC-BY-SA-3.0 and GFDL. The AksaraLLM dataset card lists CC-BY-SA-4.0. Preserve attribution and comply with the applicable share-alike terms; review the original dataset cards and source content before any public/commercial release. Wikipedia text is encyclopedic, not conversational, so this corpus alone will not teach natural chat behavior.
-
-## Notebook smoke test (10 languages)
-
-Open the current notebook from GitHub/Colab: `DEX_AI_Dataset_Smoke_Test.ipynb`. Its version marker is `DEX-DATASET-SMOKE-10-v3`. The v3 test scans up to 20,000 rows per language, removes exact duplicates, rejects short texts and common Wikipedia markup/navigation, and reports rejection reasons. If Colab shows the old 8-language cell, reload the notebook from the GitHub link rather than running the cached copy. Run the install cell, then the test cell, then the download cell. The test creates `dex_ai_dataset_smoke_test_v3.jsonl` and `dex_ai_dataset_smoke_test_v3_summary.json`. The summary reports accepted counts and rejected reasons per language and validates every JSONL line. A language with fewer than 25 accepted unique samples means the test has not passed. The filter is only a first-pass heuristic; manually review language correctness and content quality before training.
-
-## Setup
-
-From the repository root:
-
-```bash
-pip install -r training/dataset/requirements.txt
-```
-
-## Configure and run
-
-Copy `sources.initial.json` to `sources.json` only after reviewing the source licenses and intended use. Then run:
-
-```bash
-python training/dataset/prepare.py --config training/dataset/sources.json --out training/data
-```
-
-Each source needs:
-- `dataset`: Hugging Face dataset ID
-- `config`: optional dataset configuration name
-- `split`: dataset split, usually `train`
-- `text_column`: column containing text
-- `language`: language code used in DEX AI records
-- `max_rows`: optional row limit
-
-The pipeline writes:
-- `training/data/combined.jsonl`: records with language codes and text
-- `training/data/corpus.txt`: plain-text corpus for the current starter trainer
-- `training/data/summary.json`: counts per language and source
-
-## Important
-
-The initial configuration is a small capped starting point, not a finished training corpus. Inspect samples, language labels, duplicates, quality, attribution and balance before scaling. The 50-language list remains a future coverage target, not a claim that data has already been collected. The current character-level training script is only a prototype. SentencePiece is included as a dependency for future tokenizer integration; this pipeline does not yet train or apply that tokenizer.
-
+The Wikimedia Wikipedia dataset card lists CC-BY-SA-3.0 and GFDL. The AksaraLLM dataset card lists CC-BY-SA-4.0. Preserve attribution and comply with applicable share-alike terms; review original dataset cards and source content before public/commercial release. Wikipedia text is encyclopedic, not conversational, so this corpus alone will not teach natural chat behavior.
 
 ## Two-language verification gate
 
-`sources.core.json` lists candidate corpora for Indonesian and English. They are candidates, not approved final training sources. Check each dataset card, provenance, and source-level rights before use.
+sources.core.json lists candidate corpora for Indonesian and English. They are candidates, not approved final training sources. Check each dataset card, provenance, and source-level rights before use.
 
 From the repository root:
 
-```bash
+\`\`\`bash
 pip install -r training/dataset/requirements.txt
 python training/dataset/validate_core.py --config training/dataset/sources.core.json --out training/data/verified
-```
+\`\`\`
 
-The validator checks text length, word count, URLs, duplicates, and language identity with a dedicated Indonesian/English language detector. It writes `verified.jsonl` and `validation_summary.json`. Passing automated detection is not proof of perfect language quality: manually inspect samples from both languages and verify licenses. Do not use the earlier v3 smoke-test output as a verified training corpus because v3 did not identify the actual language.
+The validator checks length, word count, URLs, exact duplicates, and language identity. It writes verified.jsonl and validation_summary.json. Language detection is a heuristic, not a quality or licensing guarantee.
+
+## Quality screening and quarantine (required)
+
+Run this only after the verification step:
+
+\`\`\`bash
+python training/dataset/quality_filter.py --input training/data/verified/verified.jsonl --out training/data/quality
+python -m unittest discover -s training/dataset -p 'test_quality_filter.py'
+\`\`\`
+
+Outputs:
+- training/data/quality/candidates.jsonl: rows that pass the conservative automatic checks.
+- training/data/quality/quarantine.jsonl: rows flagged for review, with explicit reasons.
+- training/data/quality/quality_summary.json: counts and warnings.
+
+The filter flags likely commercial gambling promotions only when gambling terms and commercial/CTA terms appear together. Educational discussion is not automatically rejected by that rule. It also flags URLs, possible contact details, SEO/navigation artifacts, short text, repetition, and duplicates. It never deletes input data. A candidate is NOT approved for training until a human reviews samples, verifies language and source-level licensing/provenance, and completes privacy/safety checks. Read quarantine samples before changing any rule thresholds.
+
+## Initial language smoke test
+
+DEX_AI_Dataset_Smoke_Test.ipynb is a separate 10-language source-availability test. Its results are not a final training corpus. Manually review language correctness and quality before training.
+
+## Training readiness
+
+Do not train yet merely because automated validation passed. The current character-level trainer is a prototype. Before a real multilingual training run, the project still needs a reviewed/licensed corpus, SentencePiece tokenizer training and integration, model/data configuration validation, a reproducible train/validation split, checkpoint/resume tests, and evaluation tests. The model is initialized from random weights; no pretrained model weights are used.
