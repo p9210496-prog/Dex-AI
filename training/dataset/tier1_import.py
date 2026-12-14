@@ -111,6 +111,47 @@ def _record_metadata(row, source, source_url, license_value, language, language_
     return metadata
 
 
+def _verify_text_language(text, expected_language, detector, threshold=0.80):
+    if not detector or expected_language not in {"id", "en"}:
+        return False, "language_detector_unavailable"
+    scores = detector.compute_language_confidence_values(text)
+    if not scores:
+        return False, "language_not_detected"
+    expected_name = LANG_CODES[expected_language].casefold()
+    observed_name = scores[0].language.name.casefold()
+    confidence = float(scores[0].value)
+    if observed_name != expected_name:
+        return False, "language_mismatch"
+    if confidence < threshold:
+        return False, "language_confidence_below_0.80"
+    return True, "metadata_plus_lingua"
+
+
+def build_oasst_context(message_map, parent_id, expected_language):
+    """Rebuild the complete parent chain, oldest first, for a multi-turn prompt."""
+    chain = []
+    visited = set()
+    current_id = parent_id
+    while current_id and current_id not in visited:
+        visited.add(current_id)
+        node = message_map.get(current_id)
+        if not node:
+            break
+        node_language = str(node.get("lang") or "").casefold()
+        if node_language != expected_language:
+            return ""
+        role = node.get("role")
+        if role not in {"prompter", "assistant"}:
+            return ""
+        text = normalize_text(node.get("text"))
+        if text:
+            label = "User" if role == "prompter" else "Assistant"
+            chain.append(f"{label}: {text}")
+        current_id = node.get("parent_id")
+    chain.reverse()
+    return "\\n".join(chain)
+
+
 def _fingerprint(text):
     canonical = re.sub(r"\W+", " ", text.casefold()).strip()
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -139,9 +180,13 @@ def build_pretrain_record(row, source, detector):
     rights = _rights_row(row, source, source_url, license_value)
     rights["licenses"] = source.get("licenses") if license_value is None else rights.get("licenses")
     category, reasons = classify_row(rights, "sharealike")
+    if language in {"id", "en"} and source.get("verify_language"):
+        valid_language, language_reason = _verify_text_language(text, language, detector)
+        if not valid_language:
+            reasons.append(language_reason)
     record = _record_metadata(row, source, source_url, license_value, language, language_method, text)
     record["rights_category"] = category or "unknown"
-    return record, reasons, language
+    return record, sorted(set(reasons)), language
 
 
 def build_chat_record(row, source, detector, language=None, prompt=None, answer=None, record_id=None):
@@ -180,6 +225,10 @@ def build_chat_record(row, source, detector, language=None, prompt=None, answer=
         reasons.append("empty_instruction")
     if not answer:
         reasons.append("empty_response")
+    if language in {"id", "en"} and source.get("verify_language"):
+        valid_language, language_reason = _verify_text_language(combined, language, detector)
+        if not valid_language:
+            reasons.append(language_reason)
     return record, sorted(set(reasons)), language, combined
 
 
@@ -234,7 +283,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                 source = {**source, "_resolved_revision": revision}
                 task = source["task"]
                 if task == "chat_tree":
-                    prompt_map = {}
+                    message_map = {}
                     for row in ds:
                         scanned += 1
                         if scanned > max_scan_per_source:
