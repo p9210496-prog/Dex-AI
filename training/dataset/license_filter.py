@@ -32,7 +32,7 @@ def canonicalize_license(value):
     if not isinstance(value, str) or not value.strip():
         return None
     text = unicodedata.normalize("NFKC", value).casefold().replace("_", " ")
-    text = re.sub(r"\\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", text).strip()
     matches = []
     for category, aliases in ALIASES.items():
         if any(alias in text for alias in aliases):
@@ -68,8 +68,8 @@ def main():
     counts = Counter()
     accepted = 0
     total = 0
-    with args.input.open(encoding="utf-8") as src, \\
-         (args.out / "rights_eligible.jsonl").open("w", encoding="utf-8") as good, \\
+    with args.input.open(encoding="utf-8") as src, \
+         (args.out / "rights_eligible.jsonl").open("w", encoding="utf-8") as good, \
          (args.out / "rights_quarantine.jsonl").open("w", encoding="utf-8") as bad:
         for line_no, line in enumerate(src, 1):
             if not line.strip():
