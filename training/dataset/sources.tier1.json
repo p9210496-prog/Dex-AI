@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "description": "DEX AI Tier 1 corpus inventory. This is a preflight/sample configuration, not a legal approval or training approval.",
+  "default_rights_policy": "sharealike",
+  "default_limit_per_source": 50,
+  "default_max_scan_per_source": 20000,
+  "active_sources": [
+    {
+      "source_id": "finewiki_id",
+      "dataset": "HuggingFaceFW/finewiki",
+      "config": "id",
+      "split": "train",
+      "task": "pretrain",
+      "language": "id",
+      "text_column": "text",
+      "source_url_column": "url",
+      "rights_basis": "dataset_card",
+      "licenses": ["CC BY-SA 4.0", "GFDL"],
+      "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki"
+    },
+    {
+      "source_id": "wikisource_id",
+      "dataset": "wikimedia/wikisource",
+      "config": "20231201.id",
+      "split": "train",
+      "task": "pretrain",
+      "language": "id",
+      "text_column": "text",
+      "source_url_column": "url",
+      "rights_basis": "dataset_card",
+      "licenses": ["CC BY-SA 3.0", "GFDL"],
+      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource"
+    },
+    {
+      "source_id": "finewiki_en",
+      "dataset": "HuggingFaceFW/finewiki",
+      "config": "en",
+      "split": "train",
+      "task": "pretrain",
+      "language": "en",
+      "text_column": "text",
+      "source_url_column": "url",
+      "rights_basis": "dataset_card",
+      "licenses": ["CC BY-SA 4.0", "GFDL"],
+      "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki"
+    },
+    {
+      "source_id": "wikisource_en",
+      "dataset": "wikimedia/wikisource",
+      "config": "20231201.en",
+      "split": "train",
+      "task": "pretrain",
+      "language": "en",
+      "text_column": "text",
+      "source_url_column": "url",
+      "rights_basis": "dataset_card",
+      "licenses": ["CC BY-SA 3.0", "GFDL"],
+      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource"
+    },
+    {
+      "source_id": "wikimedia_filtered_id_en",
+      "dataset": "common-pile/wikimedia_filtered",
+      "config": "default",
+      "split": "train",
+      "task": "pretrain",
+      "language_strategy": "detect_id_en",
+      "text_column": "text",
+      "license_path": "metadata.license",
+      "source_url_path": "metadata.url",
+      "rights_basis": "item_metadata",
+      "dataset_card_url": "https://huggingface.co/datasets/common-pile/wikimedia_filtered"
+    },
+    {
+      "source_id": "common_corpus_id_en",
+      "dataset": "PleIAs/common_corpus",
+      "config": "default",
+      "split": "train",
+      "task": "pretrain",
+      "language_column": "language",
+      "language_values": {"id": ["indonesian", "indonesia"], "en": ["english"]},
+      "text_column": "text",
+      "license_column": "license",
+      "source_url_column": "identifier",
+      "rights_basis": "item_metadata",
+      "dataset_card_url": "https://huggingface.co/datasets/PleIAs/common_corpus"
+    },
+    {
+      "source_id": "aya_chat_id_en",
+      "dataset": "CohereLabs/aya_dataset",
+      "config": "default",
+      "split": "train",
+      "task": "chat_qa",
+      "language_column": "language_code",
+      "language_values": {"id": ["ind"], "en": ["eng"]},
+      "input_column": "inputs",
+      "output_column": "targets",
+      "rights_basis": "dataset_card",
+      "licenses": ["Apache 2.0"],
+      "source_url": "https://huggingface.co/datasets/CohereLabs/aya_dataset",
+      "dataset_card_url": "https://huggingface.co/datasets/CohereLabs/aya_dataset"
+    },
+    {
+      "source_id": "oasst2_chat_id_en",
+      "dataset": "OpenAssistant/oasst2",
+      "config": "default",
+      "split": "train",
+      "task": "chat_tree",
+      "language_column": "lang",
+      "language_values": {"id": ["id"], "en": ["en"]},
+      "text_column": "text",
+      "role_column": "role",
+      "parent_id_column": "parent_id",
+      "message_id_column": "message_id",
+      "deleted_column": "deleted",
+      "rights_basis": "dataset_card",
+      "licenses": ["Apache 2.0"],
+      "source_url": "https://huggingface.co/datasets/OpenAssistant/oasst2",
+      "dataset_card_url": "https://huggingface.co/datasets/OpenAssistant/oasst2"
+    },
+    {
+      "source_id": "dolly_chat_en",
+      "dataset": "databricks/databricks-dolly-15k",
+      "config": "default",
+      "split": "train",
+      "task": "chat_instruction",
+      "language": "en",
+      "input_column": "instruction",
+      "context_column": "context",
+      "output_column": "response",
+      "rights_basis": "dataset_card",
+      "licenses": ["CC BY-SA 3.0"],
+      "source_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
+      "dataset_card_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k"
+    }
+  ],
+  "deferred_sources": [
+    {
+      "source_id": "wikibooks_id",
+      "dataset": "wikimedia/wikibooks",
+      "config": "20231101.id",
+      "status": "blocked_unavailable_at_preflight",
+      "reason": "Hugging Face dataset API responded that this dataset does not exist or is not accessible. Do not silently replace it."
+    },
+    {
+      "source_id": "common_pile_comma_en",
+      "dataset": "common-pile/comma_v0.1_training_dataset",
+      "config": "default",
+      "status": "hold_missing_document_rights_metadata",
+      "reason": "The official viewer currently exposes a text-only row schema and the dataset card has missing/empty YAML metadata. Do not ingest until per-document source/license manifest is available."
+    },
+    {
+      "source_id": "wikimedia_dumps_id",
+      "url": "https://dumps.wikimedia.org/idwiki/",
+      "status": "deferred_raw_xml_importer",
+      "reason": "Official raw dump; requires separate XML dump parser, timestamped snapshot selection, and per-page provenance handling."
+    }
+  ],
+  "training_approved": false
+}
