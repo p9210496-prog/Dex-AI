@@ -32,7 +32,7 @@ class Tier1ImportTests(unittest.TestCase):
     def test_detector_separates_indonesian_and_english(self):
         source = {"language_strategy":"detect_id_en","text_column":"text"}
         self.assertEqual(language_from_row({"text":"Ini adalah contoh kalimat bahasa Indonesia."},source,FakeDetector()),("id","lingua"))
-        self.assertIsNone(language_from_row({"text":"This is an English sentence."},source,FakeDetector("ENGLISH"))[0])
+        self.assertEqual(language_from_row({"text":"This is an English sentence."},source,FakeDetector("ENGLISH")),("en","lingua"))
 
     def test_wikimedia_nested_item_license_and_url(self):
         source = {
