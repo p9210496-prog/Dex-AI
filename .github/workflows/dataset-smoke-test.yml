@@ -24,7 +24,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile smoke-test code
-        run: python -m py_compile training/dataset/smoke_test_v4.py training/dataset/test_smoke_test_v4.py
-      - name: Run regression tests
-        run: python -m unittest discover -s training/dataset -p "test_smoke_test_v4.py" -v
+      - name: Compile dataset pipeline and tests
+        run: python -m py_compile training/dataset/*.py
+      - name: Run all dataset regression tests
+        run: python -m unittest discover -s training/dataset -p "test_*.py" -v
