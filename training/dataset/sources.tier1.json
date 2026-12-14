@@ -15,8 +15,12 @@
       "text_column": "text",
       "source_url_column": "url",
       "rights_basis": "dataset_card",
-      "licenses": ["CC BY-SA 4.0", "GFDL"],
-      "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki"
+      "licenses": [
+        "CC BY-SA 4.0",
+        "GFDL"
+      ],
+      "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki",
+      "verify_language": true
     },
     {
       "source_id": "wikisource_id",
@@ -28,8 +32,12 @@
       "text_column": "text",
       "source_url_column": "url",
       "rights_basis": "dataset_card",
-      "licenses": ["CC BY-SA 3.0", "GFDL"],
-      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource"
+      "licenses": [
+        "CC BY-SA 3.0",
+        "GFDL"
+      ],
+      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource",
+      "verify_language": true
     },
     {
       "source_id": "finewiki_en",
@@ -41,8 +49,12 @@
       "text_column": "text",
       "source_url_column": "url",
       "rights_basis": "dataset_card",
-      "licenses": ["CC BY-SA 4.0", "GFDL"],
-      "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki"
+      "licenses": [
+        "CC BY-SA 4.0",
+        "GFDL"
+      ],
+      "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki",
+      "verify_language": true
     },
     {
       "source_id": "wikisource_en",
@@ -54,8 +66,12 @@
       "text_column": "text",
       "source_url_column": "url",
       "rights_basis": "dataset_card",
-      "licenses": ["CC BY-SA 3.0", "GFDL"],
-      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource"
+      "licenses": [
+        "CC BY-SA 3.0",
+        "GFDL"
+      ],
+      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource",
+      "verify_language": true
     },
     {
       "source_id": "wikimedia_filtered_id_en",
@@ -77,12 +93,21 @@
       "split": "train",
       "task": "pretrain",
       "language_column": "language",
-      "language_values": {"id": ["indonesian", "indonesia"], "en": ["english"]},
+      "language_values": {
+        "id": [
+          "indonesian",
+          "indonesia"
+        ],
+        "en": [
+          "english"
+        ]
+      },
       "text_column": "text",
       "license_column": "license",
       "source_url_column": "identifier",
       "rights_basis": "item_metadata",
-      "dataset_card_url": "https://huggingface.co/datasets/PleIAs/common_corpus"
+      "dataset_card_url": "https://huggingface.co/datasets/PleIAs/common_corpus",
+      "verify_language": true
     },
     {
       "source_id": "aya_chat_id_en",
@@ -91,13 +116,23 @@
       "split": "train",
       "task": "chat_qa",
       "language_column": "language_code",
-      "language_values": {"id": ["ind"], "en": ["eng"]},
+      "language_values": {
+        "id": [
+          "ind"
+        ],
+        "en": [
+          "eng"
+        ]
+      },
       "input_column": "inputs",
       "output_column": "targets",
       "rights_basis": "dataset_card",
-      "licenses": ["Apache 2.0"],
+      "licenses": [
+        "Apache 2.0"
+      ],
       "source_url": "https://huggingface.co/datasets/CohereLabs/aya_dataset",
-      "dataset_card_url": "https://huggingface.co/datasets/CohereLabs/aya_dataset"
+      "dataset_card_url": "https://huggingface.co/datasets/CohereLabs/aya_dataset",
+      "verify_language": true
     },
     {
       "source_id": "oasst2_chat_id_en",
@@ -106,7 +141,14 @@
       "split": "train",
       "task": "chat_tree",
       "language_column": "lang",
-      "language_values": {"id": ["id"], "en": ["en"]},
+      "language_values": {
+        "id": [
+          "id"
+        ],
+        "en": [
+          "en"
+        ]
+      },
       "text_column": "text",
       "role_column": "role",
       "parent_id_column": "parent_id",
@@ -116,9 +158,12 @@
       "review_result_column": "review_result",
       "rank_column": "rank",
       "rights_basis": "dataset_card",
-      "licenses": ["Apache 2.0"],
+      "licenses": [
+        "Apache 2.0"
+      ],
       "source_url": "https://huggingface.co/datasets/OpenAssistant/oasst2",
-      "dataset_card_url": "https://huggingface.co/datasets/OpenAssistant/oasst2"
+      "dataset_card_url": "https://huggingface.co/datasets/OpenAssistant/oasst2",
+      "verify_language": true
     },
     {
       "source_id": "dolly_chat_en",
@@ -131,9 +176,12 @@
       "context_column": "context",
       "output_column": "response",
       "rights_basis": "dataset_card",
-      "licenses": ["CC BY-SA 3.0"],
+      "licenses": [
+        "CC BY-SA 3.0"
+      ],
       "source_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
-      "dataset_card_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k"
+      "dataset_card_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
+      "verify_language": true
     }
   ],
   "deferred_sources": [
