@@ -1,7 +1,7 @@
 import unittest
 from tier1_import import (
-    build_pretrain_record, get_path, language_from_row, normalize_text,
-    _fingerprint, _is_gambling_promo
+    build_pretrain_record, build_oasst_context, get_path, language_from_row,
+    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language
 )
 
 
@@ -55,6 +55,39 @@ class Tier1ImportTests(unittest.TestCase):
     def test_gambling_requires_promotional_cta(self):
         self.assertTrue(_is_gambling_promo("Slot gacor daftar sekarang dan deposit bonus"))
         self.assertFalse(_is_gambling_promo("Artikel ini membahas sejarah judi online."))
+
+
+    def test_oasst_context_reconstructs_multiturn_parent_chain(self):
+        messages = {
+            "u1": {"message_id":"u1","parent_id":None,"role":"prompter","lang":"en","text":"Hello"},
+            "a1": {"message_id":"a1","parent_id":"u1","role":"assistant","lang":"en","text":"Hi there"},
+            "u2": {"message_id":"u2","parent_id":"a1","role":"prompter","lang":"en","text":"How are you?"},
+        }
+        self.assertEqual(
+            build_oasst_context(messages,"u2","en"),
+            "User: Hello\\nAssistant: Hi there\\nUser: How are you?"
+        )
+
+    def test_oasst_context_rejects_cross_language_ancestry(self):
+        messages = {
+            "u1": {"message_id":"u1","parent_id":None,"role":"prompter","lang":"id","text":"Halo"},
+            "a1": {"message_id":"a1","parent_id":"u1","role":"assistant","lang":"id","text":"Hai"},
+        }
+        self.assertEqual(build_oasst_context(messages,"a1","en"),"")
+
+    def test_metadata_language_verification_uses_text(self):
+        ok, reason = _verify_text_language(
+            "Ini adalah kalimat bahasa Indonesia yang cukup panjang untuk diverifikasi.",
+            "id", FakeDetector("INDONESIAN", 0.99)
+        )
+        self.assertTrue(ok)
+        self.assertEqual(reason,"metadata_plus_lingua")
+        ok, reason = _verify_text_language(
+            "This is an English sentence used for a test.",
+            "id", FakeDetector("ENGLISH", 0.99)
+        )
+        self.assertFalse(ok)
+        self.assertEqual(reason,"language_mismatch")
 
     def test_fingerprint_is_deterministic(self):
         self.assertEqual(_fingerprint("Halo dunia"),_fingerprint("halo   dunia"))
