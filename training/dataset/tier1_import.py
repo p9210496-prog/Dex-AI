@@ -9,7 +9,6 @@ import argparse
 import hashlib
 import json
 import re
-import sys
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -97,6 +96,8 @@ def _record_metadata(row, source, source_url, license_value, language, language_
         "dataset_split": source.get("split", "train"),
         "source_id": source["source_id"],
         "source_url": source_url,
+        "license_source_url": source.get("dataset_card_url"),
+        "dataset_revision": source.get("_resolved_revision") or source.get("revision") or "unresolved",
         "license": license_value if license_value is not None else source.get("licenses"),
         "rights_basis": source.get("rights_basis"),
         "language_detection": language_method,
@@ -182,10 +183,20 @@ def build_chat_record(row, source, detector, language=None, prompt=None, answer=
 
 def _load_stream(source):
     from datasets import load_dataset
-    args = {"path": source["dataset"], "split": source.get("split", "train"), "streaming": True}
+    from huggingface_hub import HfApi
+    revision = source.get("revision")
+    if not revision:
+        # Resolve the moving default branch once, then stream the immutable SHA.
+        revision = HfApi().dataset_info(source["dataset"]).sha
+    args = {
+        "path": source["dataset"],
+        "split": source.get("split", "train"),
+        "streaming": True,
+        "revision": revision,
+    }
     if source.get("config"):
         args["name"] = source["config"]
-    return load_dataset(**args)
+    return load_dataset(**args), revision
 
 
 def _make_detector():
@@ -203,6 +214,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
     detector = _make_detector()
     seen = set()
     counts = Counter()
+    language_counts = Counter()
     quarantined = Counter()
     source_reports = []
     pretrain_path = out_dir / "pretrain_tier1_candidates.jsonl"
@@ -216,7 +228,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
             scanned = accepted = 0
             rejected = Counter()
             try:
-                ds = _load_stream(source)
+                ds, revision = _load_stream(source)
+                source = {**source, "_resolved_revision": revision}
                 task = source["task"]
                 if task == "chat_tree":
                     prompt_map = {}
@@ -226,6 +239,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             break
                         if row.get(source.get("deleted_column", "deleted")):
                             continue
+                        if source.get("require_review_result") and row.get(source.get("review_result_column", "review_result")) is not True:
+                            continue
                         lang_raw = str(row.get(source["language_column"]) or "").casefold()
                         language = "id" if lang_raw == "id" else "en" if lang_raw == "en" else None
                         if language is None:
@@ -234,6 +249,10 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         if role == "prompter":
                             prompt_map[row.get(source["message_id_column"])] = (row, language)
                         elif role == "assistant":
+                            rank_column = source.get("rank_column")
+                            rank = row.get(rank_column) if rank_column else None
+                            if rank is not None and rank != 0:
+                                continue
                             parent = prompt_map.get(row.get(source["parent_id_column"]))
                             if not parent or parent[1] != language:
                                 continue
@@ -257,6 +276,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                                 seen.add(fp)
                                 chat.write(json.dumps(rec,ensure_ascii=False)+"\n")
                                 accepted += 1
+                                language_counts[lang] += 1
                         if accepted >= limit_per_source:
                             break
                 else:
@@ -279,7 +299,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                                     row, source, detector, language=language,
                                     prompt=row.get(source["input_column"]),
                                     answer=row.get(source["output_column"]),
-                                    record_id=row.get("user_id")
+                                    record_id=f"{source['source_id']}:{scanned}"
                                 )
                             else:
                                 context = normalize_text(row.get(source.get("context_column", "")))
@@ -309,6 +329,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             target = pretrain if task == "pretrain" else chat
                             target.write(json.dumps(rec,ensure_ascii=False)+"\n")
                             accepted += 1
+                            language_counts[language] += 1
                         if accepted >= limit_per_source:
                             break
                 counts[source["source_id"]] += accepted
@@ -317,6 +338,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                     "source_id":source["source_id"],"dataset":source["dataset"],
                     "config":source.get("config") or "default","task":source["task"],
                     "scanned":scanned,"accepted_candidates":accepted,
+                    "revision":revision,
                     "quarantined_by_reason":dict(rejected),"status":"completed"
                 })
             except Exception as exc:
@@ -324,11 +346,13 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                     "source_id":source["source_id"],"dataset":source["dataset"],
                     "config":source.get("config") or "default","task":source["task"],
                     "scanned":scanned,"accepted_candidates":accepted,
+                    "revision":source.get("_resolved_revision"),
                     "status":"source_error","error":f"{type(exc).__name__}: {str(exc)[:500]}"
                 })
     report = {
         "source_reports":source_reports,
         "candidate_rows_by_source":dict(counts),
+        "candidate_rows_by_language":dict(language_counts),
         "quarantined_by_reason":dict(quarantined),
         "pretrain_file":str(pretrain_path),
         "chat_file":str(chat_path),
