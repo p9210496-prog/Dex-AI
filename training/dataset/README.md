@@ -85,3 +85,49 @@ Available rights policies:
 - `all_recognized`: all recognized categories; not a blanket legal approval.
 
 **Important:** mOSCAR, C4/mC4, FineWeb-2, and HPLT are treated as web-crawl sources by default and quarantined until underlying content rights are independently verified. A CC0 packaging label does not clear crawled page content. Common Corpus and Common Pile Wikimedia must provide item-level `license` and `source_url` fields to pass this gate. Preserve license, source URL, dataset ID, and revision through every transformation. Rights-eligible means only eligible for the next quality-review stage; `training_approved` remains false.
+
+## Official Tier 1 source set (Indonesian + English)
+
+Use `sources.tier1.json` as the approved source inventory for the new two-language import. The older `sources.core.json` is retained for historical validation and is not the Tier 1 allowlist.
+
+### Sources currently enabled
+
+- `HuggingFaceFW/finewiki`: configs `id` and `en`; text field `text`, original article URL in `url`; the dataset card declares CC BY-SA 4.0 and GFDL.
+- `wikimedia/wikisource`: configs `20231201.id` and `20231201.en`; fields `id`, `url`, `title`, and `text`; the dataset card declares CC BY-SA 3.0 and GFDL.
+- `common-pile/wikimedia_filtered`: `default/train`; text in `text`, item license and original page URL nested in `metadata.license` and `metadata.url`. The language is detected as Indonesian or English.
+- `PleIAs/common_corpus`: `default/train`; fields include `identifier`, `license`, `language`, and `text`; only Indonesian/English rows with a recognized per-document license and a usable original URL/identifier can pass.
+- `CohereLabs/aya_dataset`: `default/train`; prompt/answer fields are `inputs` and `targets`, language code is `language_code` (`ind`/`eng`); Apache 2.0 dataset-card basis.
+- `OpenAssistant/oasst2`: `default/train`; messages are linked by `parent_id`/`message_id`, using `role`, `lang`, and `text`; non-deleted, reviewed messages and rank-0 assistant responses are preferred; Apache 2.0 dataset-card basis.
+- `databricks/databricks-dolly-15k`: `default/train`; fields `instruction`, `context`, `response`; English; CC BY-SA 3.0 dataset-card basis.
+
+Dataset-card license declarations are recorded as such and are not mislabeled as item-level license metadata. Every candidate still requires a human source/rights review and compliance with attribution/share-alike obligations. A successful import is not legal clearance.
+
+### Sources deliberately deferred
+
+- `wikimedia/wikibooks` (`20231101.id`): the Hugging Face dataset API did not expose this dataset during verification (reported not found or inaccessible). It is not silently replaced by a different source.
+- `common-pile/comma_v0.1_training_dataset`: the current viewer showed a `text`-only record schema and the card warned of missing/empty YAML metadata. It remains on hold until a per-document license and provenance manifest can be verified.
+- `https://dumps.wikimedia.org/idwiki/`: official raw XML dump, deferred until a separate timestamped XML importer preserves per-page source and license metadata.
+
+### Preflight import (small bounded sample only)
+
+Run the tests first:
+
+```bash
+python -m unittest discover -s training/dataset -p "test_*.py" -v
+```
+
+Then run a small streamed import:
+
+```bash
+python training/dataset/tier1_import.py --config training/dataset/sources.tier1.json --out training/data/tier1_preflight --limit-per-source 25 --max-scan-per-source 10000
+```
+
+The importer resolves each dataset's current Hugging Face commit SHA before streaming and records that immutable revision in each output row. It writes:
+- `pretrain_tier1_candidates.jsonl`
+- `chat_tier1_candidates.jsonl`
+- `tier1_quarantine.jsonl`
+- `tier1_import_summary.json`
+
+The importer uses conservative language/quality checks, exact duplicate fingerprints, and a gambling-promotion rule requiring gambling language plus a commercial call-to-action. Educational or neutral discussion is not rejected solely for mentioning gambling. This is a screening pass, not a guarantee that every spam variant is detected.
+
+The default output status is always candidate/quarantine; `training_approved` remains `false`. Do not start training until candidate samples, source provenance, licenses, share-alike attribution, privacy, and safety have been manually reviewed.
