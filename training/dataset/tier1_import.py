@@ -167,6 +167,8 @@ def build_chat_record(row, source, detector, language=None, prompt=None, answer=
         "dataset_split": source.get("split", "train"),
         "source_id": source["source_id"],
         "source_url": source_url,
+        "license_source_url": source.get("dataset_card_url"),
+        "dataset_revision": source.get("_resolved_revision") or source.get("revision") or "unresolved",
         "license": license_value if license_value is not None else source.get("licenses"),
         "rights_basis": source.get("rights_basis"),
         "language_detection": language_method,
