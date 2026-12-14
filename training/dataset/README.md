@@ -62,3 +62,26 @@ Run `DEX_AI_Dataset_Smoke_Test.ipynb` from top to bottom in Google Colab. The no
 The two Hugging Face repositories are pinned to immutable commit revisions recorded in the script. The script checks the repository SHA and the declared dataset-card license metadata before streaming. It samples 25 unique records per language from at most 20,000 scanned rows per language using deterministic reservoir sampling (seed 20261213). It writes `samples.jsonl`, `quarantine.jsonl`, `manual_review.csv`, and `summary.json`. Email and phone details detected in rejected rows are redacted from quarantine previews.
 
 A smoke-test pass only means that all ten sample quotas, pinned-source metadata checks, and output validations passed. Indonesian and English are checked with Lingua; regional-language samples remain subject to manual language review. All 250 selected samples start in `PENDING` status. A card-level license label does not prove that every upstream item is cleared. Attribution, share-alike, provenance, privacy, safety, and intended-use review are mandatory. The script always sets `training_approved: false`; do not train from these smoke-test outputs.
+
+## Per-document rights filtering (required before quality filtering)
+
+Run the rights gate before `quality_filter.py`. It reads the item-level `license` field, retains the original source URL and metadata, and quarantines unknown/ambiguous licenses, missing source URLs, and web-crawl sources whose underlying page rights have not been independently cleared. A repository card or packaging license is never treated as an item-level content license.
+
+Example for a strict no-attribution corpus:
+```bash
+python training/dataset/license_filter.py --input training/data/verified/verified.jsonl --out training/data/licensing --policy pd_cc0
+```
+
+Then run the existing quality filter on the rights-eligible output:
+```bash
+python training/dataset/quality_filter.py --input training/data/licensing/rights_eligible.jsonl --out training/data/quality
+python -m unittest discover -s training/dataset -p 'test_license_filter.py'
+```
+
+Available rights policies:
+- `pd_cc0`: Public Domain and CC0 only (default).
+- `attribution`: Public Domain, CC0, CC BY, MIT, and Licence Ouverte; excludes share-alike.
+- `sharealike`: recognized open licenses including CC BY-SA/GFDL; separate review and compliance required.
+- `all_recognized`: all recognized categories; not a blanket legal approval.
+
+**Important:** mOSCAR, C4/mC4, FineWeb-2, and HPLT are treated as web-crawl sources by default and quarantined until underlying content rights are independently verified. A CC0 packaging label does not clear crawled page content. Common Corpus and Common Pile Wikimedia must provide item-level `license` and `source_url` fields to pass this gate. Preserve license, source URL, dataset ID, and revision through every transformation. Rights-eligible means only eligible for the next quality-review stage; `training_approved` remains false.
