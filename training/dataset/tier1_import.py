@@ -149,7 +149,7 @@ def build_oasst_context(message_map, parent_id, expected_language):
             chain.append(f"{label}: {text}")
         current_id = node.get("parent_id")
     chain.reverse()
-    return "\\n".join(chain)
+    return "\n".join(chain)
 
 
 def _fingerprint(text):
