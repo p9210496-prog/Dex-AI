@@ -22,7 +22,7 @@ class FakeDetector:
 class Tier1ImportTests(unittest.TestCase):
     def test_nested_path_and_normalization(self):
         self.assertEqual(get_path({"a":{"b":"x"}}, "a.b"), "x")
-        self.assertEqual(normalize_text("  Halo\\n dunia <br> "), "Halo dunia")
+        self.assertEqual(normalize_text("  Halo\n dunia <br> "), "Halo dunia")
 
     def test_language_metadata_maps_to_id_en(self):
         source = {"language_column":"language","language_values":{"id":["Indonesian"],"en":["English"]}}
