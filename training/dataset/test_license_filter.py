@@ -67,6 +67,9 @@ class LicenseFilterTests(unittest.TestCase):
         )
         self.assertIn("web_crawl_requires_item_level_rights", classify_row(row, "sharealike")[1])
         row["rights_basis"] = "item_metadata"
+        self.assertEqual(classify_row(
+            {**row, "license": "CC0 1.0"}, "sharealike"
+        ), ("cc0", []))
         self.assertIn("missing_or_ambiguous_license", classify_row(
             {**row, "license": None}, "sharealike"
         )[1])
