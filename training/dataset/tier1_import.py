@@ -297,37 +297,45 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         if language is None:
                             continue
                         role = row.get(source["role_column"])
+                        message_id = row.get(source["message_id_column"])
                         if role == "prompter":
-                            prompt_map[row.get(source["message_id_column"])] = (row, language)
-                        elif role == "assistant":
-                            rank_column = source.get("rank_column")
-                            rank = row.get(rank_column) if rank_column else None
-                            if rank is not None and rank != 0:
-                                continue
-                            parent = prompt_map.get(row.get(source["parent_id_column"]))
-                            if not parent or parent[1] != language:
-                                continue
-                            rec, reasons, lang, combined = build_chat_record(
-                                row, source, detector, language=language,
-                                prompt=parent[0].get(source["text_column"]),
-                                answer=row.get(source["text_column"]),
-                                record_id=f"{row.get(source['parent_id_column'])}:{row.get(source['message_id_column'])}"
-                            )
-                            _, q_reasons = inspect_row(combined, min_chars, min_words)
-                            reasons = sorted(set(reasons + q_reasons))
-                            if _is_gambling_promo(combined):
-                                reasons.append("likely_gambling_promotion")
-                            fp = _fingerprint(combined)
-                            if fp in seen:
-                                reasons.append("duplicate")
-                            if reasons:
-                                quarantine.write(json.dumps({"source_id":source["source_id"],"record":rec,"reasons":sorted(set(reasons))},ensure_ascii=False)+"\n")
-                                rejected.update(set(reasons))
-                            else:
-                                seen.add(fp)
-                                chat.write(json.dumps(rec,ensure_ascii=False)+"\n")
-                                accepted += 1
-                                language_counts[lang] += 1
+                            message_map[message_id] = row
+                            continue
+                        if role != "assistant":
+                            continue
+                        rank_column = source.get("rank_column")
+                        rank = row.get(rank_column) if rank_column else None
+                        if rank_column and rank != 0:
+                            continue
+                        prompt_context = build_oasst_context(
+                            message_map,
+                            row.get(source["parent_id_column"]),
+                            language,
+                        )
+                        if not prompt_context:
+                            continue
+                        rec, reasons, lang, combined = build_chat_record(
+                            row, source, detector, language=language,
+                            prompt=prompt_context,
+                            answer=row.get(source["text_column"]),
+                            record_id=f"{row.get(source['parent_id_column'])}:{message_id}"
+                        )
+                        _, q_reasons = inspect_row(combined, min_chars, min_words)
+                        reasons = sorted(set(reasons + q_reasons))
+                        if _is_gambling_promo(combined):
+                            reasons.append("likely_gambling_promotion")
+                        fp = _fingerprint(combined)
+                        if fp in seen:
+                            reasons.append("duplicate")
+                        if reasons:
+                            quarantine.write(json.dumps({"source_id":source["source_id"],"record":rec,"reasons":sorted(set(reasons))},ensure_ascii=False)+"\n")
+                            rejected.update(set(reasons))
+                        else:
+                            seen.add(fp)
+                            chat.write(json.dumps(rec,ensure_ascii=False)+"\n")
+                            accepted += 1
+                            language_counts[lang] += 1
+                        message_map[message_id] = row
                         if accepted >= limit_per_source:
                             break
                 else:
