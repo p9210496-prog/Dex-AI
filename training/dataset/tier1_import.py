@@ -91,7 +91,7 @@ def _rights_row(row, source, source_url, license_value):
 
 
 PROVENANCE_FIELDS = (
-    "source", "created", "added", "wikiname", "page_id", "in_language",
+    "id", "source", "created", "added", "wikiname", "page_id", "in_language",
     "date_modified", "category", "annotation_type", "created_date",
     "review_count", "review_result", "rank", "message_tree_id", "tree_state",
     "dataset_name", "sub_dataset_name", "task_type", "template_id",
