@@ -186,7 +186,12 @@
       ],
       "source_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
       "dataset_card_url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
-      "verify_language": true
+      "verify_language": true,
+      "filter_path": "context",
+      "allowed_values": [
+        ""
+      ],
+      "filter_reason": "dolly_context_requires_source_attribution"
     }
   ],
   "deferred_sources": [
