@@ -4,10 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from quality_filter import inspect_row
+from quality_filter import contains_restricted_content, inspect_row
 from tier1_import import (
     build_pretrain_record, build_oasst_context, get_path, language_from_row,
-    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters,
+    normalize_text, _fingerprint, _verify_text_language, matches_source_filters,
     source_target_languages, language_quota_met, _source_metadata, _json_safe, run
 )
 
@@ -59,9 +59,10 @@ class Tier1ImportTests(unittest.TestCase):
         self.assertEqual(rec["rights_category"],"cc_by_sa")
         self.assertEqual(reasons,[])
 
-    def test_gambling_requires_promotional_cta(self):
-        self.assertTrue(_is_gambling_promo("Slot gacor daftar sekarang dan deposit bonus"))
-        self.assertFalse(_is_gambling_promo("Artikel ini membahas sejarah judi online."))
+    def test_importer_policy_blocks_topic_without_promotion_language(self):
+        blocked = "".join(chr(n) for n in (116, 111, 103, 101, 108))
+        self.assertTrue(contains_restricted_content("Materi ini membahas " + blocked))
+        self.assertFalse(contains_restricted_content("Materi pembelajaran sejarah dan budaya."))
 
 
     def test_oasst_context_reconstructs_multiturn_parent_chain(self):
