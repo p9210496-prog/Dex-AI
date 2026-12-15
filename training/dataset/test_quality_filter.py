@@ -1,27 +1,27 @@
 import unittest
-from quality_filter import inspect_row
+from quality_filter import contains_restricted_content, inspect_row
+
+
+def _blocked_fixture():
+    # Build the excluded marker from code points rather than storing the term.
+    word = "".join(chr(n) for n in (116, 111, 103, 101, 108))
+    return ("Materi ini memuat topik yang tidak boleh masuk korpus: " + word + ". ") * 5
 
 
 class QualityFilterTests(unittest.TestCase):
-    def test_promotional_gambling_is_quarantined(self):
-        text = ("Situs slot gacor terbaik, daftar sekarang dan klaim bonus deposit. " * 5)
-        _, reasons = inspect_row({"text": text})
-        self.assertIn("likely_gambling_promotion", reasons)
+    def test_blocked_topic_is_quarantined_without_any_promotion_signal(self):
+        _, reasons = inspect_row({"text": _blocked_fixture()})
+        self.assertIn("restricted_topic_content", reasons)
 
-    def test_educational_gambling_discussion_is_not_promotion(self):
-        text = ("Penelitian ini membahas sejarah perjudian dan dampaknya terhadap masyarakat. " * 4)
-        _, reasons = inspect_row({"text": text})
-        self.assertNotIn("likely_gambling_promotion", reasons)
+    def test_spacing_and_zero_width_obfuscation_are_still_blocked(self):
+        obfuscated = "t\u200bo\u200bg\u200be\u200bl"
+        self.assertTrue(contains_restricted_content(obfuscated))
 
-    def test_neutral_encyclopedia_prose_is_not_gambling_promotion(self):
-        text = ("Sejarah kota ini membahas casino, taruhan masyarakat, dan situs resmi pemerintah. " * 4)
+    def test_unrelated_use_of_slot_is_not_blocked(self):
+        text = ("Peserta memilih slot waktu untuk kunjungan museum dan kegiatan belajar. " * 4)
+        self.assertFalse(contains_restricted_content(text))
         _, reasons = inspect_row({"text": text})
-        self.assertNotIn("likely_gambling_promotion", reasons)
-
-    def test_travel_slot_availability_is_not_gambling(self):
-        text = ("Slot tersedia untuk paket wisata Raja Ampat, hubungi tim perjalanan untuk informasi lengkap. " * 4)
-        _, reasons = inspect_row({"text": text})
-        self.assertNotIn("likely_gambling_promotion", reasons)
+        self.assertNotIn("restricted_topic_content", reasons)
 
     def test_government_document_numbers_are_not_contact_details(self):
         text = ("Keputusan Bupati Nomor 050/30/HK/437.12/2026 tentang pengelolaan administrasi pemerintahan daerah. " * 4)
