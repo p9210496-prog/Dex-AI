@@ -1,0 +1,63 @@
+{
+  "training_approved": false,
+  "reviewer": "REPLACE_WITH_HUMAN_REVIEWER",
+  "reviewed_at": "REPLACE_WITH_ISO_8601_REVIEW_DATE",
+  "rights_policy": "sharealike",
+  "notes": "Template only. Do not set training_approved=true until every listed dataset revision, exact allowed license, upstream obligation, and sample record has been reviewed by a human.",
+  "sources": [
+    {
+      "source_id": "finewiki_id",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["CC BY-SA 4.0", "GFDL"]
+    },
+    {
+      "source_id": "finewiki_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["CC BY-SA 4.0", "GFDL"]
+    },
+    {
+      "source_id": "wikimedia_filtered_id_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["REPLACE_WITH_EACH_EXACT_ITEM_LICENSE_REVIEWED"]
+    },
+    {
+      "source_id": "common_corpus_id_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["REPLACE_WITH_EACH_EXACT_ITEM_LICENSE_REVIEWED"]
+    },
+    {
+      "source_id": "aya_chat_id_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["Apache 2.0"]
+    },
+    {
+      "source_id": "oasst2_chat_id_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["Apache 2.0"]
+    },
+    {
+      "source_id": "dolly_chat_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["CC BY-SA 3.0"]
+    },
+    {
+      "source_id": "aya_collection_ind",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["Apache 2.0"]
+    },
+    {
+      "source_id": "aya_collection_en",
+      "dataset_revision": "REPLACE_WITH_40_CHARACTER_COMMIT_SHA",
+      "rights_review_status": "pending",
+      "licenses": ["Apache 2.0"]
+    }
+  ]
+}
