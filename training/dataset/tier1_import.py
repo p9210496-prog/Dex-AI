@@ -458,7 +458,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                                     row, source, detector, language=language,
                                     prompt=row.get(source["input_column"]),
                                     answer=row.get(source["output_column"]),
-                                    record_id=f"{source['source_id']}:{scanned}"
+                                    record_id=row.get("id") or f"{source['source_id']}:{scanned}"
                                 )
                             else:
                                 context = normalize_text(row.get(source.get("context_column", "")))
