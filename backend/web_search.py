@@ -60,6 +60,7 @@ def _firecrawl_payload(query: str, limit: int, language: str) -> dict[str, Any]:
         "limit": limit,
         "sources": ["web"],
         "country": "ID" if language == "id" else "US",
+        "safe": True,
     }
 
 
