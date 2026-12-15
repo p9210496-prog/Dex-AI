@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,7 +7,7 @@ from unittest.mock import patch
 from quality_filter import inspect_row
 from tier1_import import (
     build_pretrain_record, build_oasst_context, get_path, language_from_row,
-    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters, _source_metadata, run
+    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters, _source_metadata, _json_safe, run
 )
 
 
@@ -220,6 +221,15 @@ class Tier1ImportTests(unittest.TestCase):
         source = {"filter_path":"context","allowed_values":[""]}
         self.assertTrue(matches_source_filters({"context":""},source))
         self.assertFalse(matches_source_filters({"context":"copied source passage"},source))
+
+
+    def test_provenance_datetime_is_json_serializable(self):
+        record = _source_metadata({
+            "created":datetime(2024,7,27,16,40,57,324173),
+            "metadata":{"authors":[["Contributor","42"]]}
+        })
+        self.assertEqual(record["created"],"2024-07-27T16:40:57.324173")
+        self.assertEqual(json.loads(json.dumps(record)),record)
 
 
 if __name__ == "__main__":
