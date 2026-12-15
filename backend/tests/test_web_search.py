@@ -109,6 +109,7 @@ def test_provider_payloads_match_documented_search_schemas():
         "limit": 5,
         "sources": ["web"],
         "country": "ID",
+        "safe": True,
     }
     jina = web_search._jina_payload("test query")
     assert jina == {"q": "test query", "options": "Default"}
