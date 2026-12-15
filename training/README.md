@@ -23,7 +23,7 @@ python training/train_tokenizer.py --input training/data/approved/corpus.txt --m
 python training/train.py --data-id training/data/approved/corpus_id.txt --data-en training/data/approved/corpus_en.txt --tokenizer-model training/tokenizer/dex_bilingual.model --approval-summary training/data/approved/corpus_build_summary.json --approval-manifest training/data/reviewed/approval_manifest.json --steps 2000
 ```
 
-The example paths are created only after the human review stage. Never point the corpus builder at raw preflight candidate files. The manifest binds each approved source to its immutable revision and exact allowed license set; a record with a different license is rejected. The SHA-256 checks detect accidental changes to the reviewed manifest or corpus, but they are integrity checks, not a digital signature or legal opinion.
+The example paths are created only after the human review stage. Never point the corpus builder at raw preflight candidate files. The approval manifest binds each source to its exact revision and allowed licenses; a different or missing record license is rejected. The manifest binds each approved source to its immutable revision and exact allowed license set; a record with a different license is rejected. The SHA-256 checks detect accidental changes to the reviewed manifest or corpus, but they are integrity checks, not a digital signature or legal opinion.
 
 ## Model limitations
 
