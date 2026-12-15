@@ -11,6 +11,7 @@ import json
 import re
 import traceback
 import unicodedata
+from collections.abc import Mapping
 from collections import Counter
 from pathlib import Path
 
@@ -126,6 +127,16 @@ def _verify_text_language(text, expected_language, detector, threshold=0.80):
     if confidence < threshold:
         return False, "language_confidence_below_0.80"
     return True, "metadata_plus_lingua"
+
+
+def matches_source_filters(row, source):
+    """Apply explicit source-specific filters before quality checks."""
+    filter_path = source.get("filter_path")
+    allowed_values = source.get("allowed_values")
+    if not filter_path or not allowed_values:
+        return True
+    value = get_path(row, filter_path)
+    return str(value) in {str(item) for item in allowed_values}
 
 
 def build_oasst_context(message_map, parent_id, expected_language):
@@ -289,6 +300,9 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         scanned += 1
                         if scanned > max_scan_per_source:
                             break
+                        if not isinstance(row, Mapping):
+                            rejected["row_not_mapping"] += 1
+                            continue
                         if row.get(source.get("deleted_column", "deleted")):
                             continue
                         if source.get("require_review_result") and row.get(source.get("review_result_column", "review_result")) is not True:
@@ -344,7 +358,13 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         scanned += 1
                         if scanned > max_scan_per_source:
                             break
+                        if not isinstance(row, Mapping):
+                            rejected["row_not_mapping"] += 1
+                            continue
                         if task == "pretrain":
+                            if not matches_source_filters(row, source):
+                                rejected[source.get("filter_reason", "source_filter_excluded")] += 1
+                                continue
                             rec, reasons, language = build_pretrain_record(row, source, detector)
                             text_value = rec["text"]
                             if language not in {"id", "en"}:
