@@ -13,6 +13,7 @@ import traceback
 import unicodedata
 from collections.abc import Mapping
 from collections import Counter
+from datetime import date, datetime
 from pathlib import Path
 
 from license_filter import classify_row
@@ -96,6 +97,26 @@ PROVENANCE_FIELDS = (
 )
 
 
+def _json_safe(value):
+    """Convert dataset metadata values into JSON-serializable primitives."""
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, Mapping):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    # Handle NumPy/PyArrow scalar wrappers without importing heavy optional packages.
+    scalar = getattr(value, "item", None)
+    if callable(scalar):
+        try:
+            return _json_safe(scalar())
+        except (TypeError, ValueError):
+            pass
+    return str(value)
+
+
 def _source_metadata(row):
     """Retain a small allowlist of public attribution/provenance fields only."""
     result = {key: row[key] for key in PROVENANCE_FIELDS if key in row and row[key] is not None}
@@ -104,7 +125,7 @@ def _source_metadata(row):
         for key in ("authors", "wiki", "provenance", "namespace", "license", "title", "url"):
             if key in nested and nested[key] is not None:
                 result[key] = nested[key]
-    return result
+    return _json_safe(result)
 
 
 def _record_metadata(row, source, source_url, license_value, language, language_method, text):
