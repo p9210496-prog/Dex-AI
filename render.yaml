@@ -5,10 +5,19 @@ services:
     plan: free
     region: oregon
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeployTrigger: commit
+    envVars:
+      - key: DEX_WEB_SEARCH_ENABLED
+        value: "true"
+      - key: DEX_CORS_ORIGINS
+        value: "https://dex-ai-website.onrender.com,http://localhost:3000"
+      - key: FIRECRAWL_API_KEY
+        sync: false
+      - key: JINA_API_KEY
+        sync: false
 
   - type: web
     name: dex-ai-website
@@ -19,3 +28,6 @@ services:
     buildCommand: npm install && npm run build
     startCommand: npm start
     autoDeployTrigger: commit
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        value: "https://dex-ai-api.onrender.com"
