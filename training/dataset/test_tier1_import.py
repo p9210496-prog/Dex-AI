@@ -128,7 +128,9 @@ class Tier1ImportTests(unittest.TestCase):
                 "source_id":"instruction","dataset":"test/instruction","task":"chat_instruction",
                 "language":"en","input_column":"instruction","context_column":"context",
                 "output_column":"response","rights_basis":"dataset_card","licenses":["CC BY-SA 3.0"],
-                "source_url":"https://example.org/instruction"
+                "source_url":"https://example.org/instruction",
+                "filter_path":"context","allowed_values":[""],
+                "filter_reason":"dolly_context_requires_source_attribution"
             },
             {
                 "source_id":"tree","dataset":"test/tree","task":"chat_tree",
@@ -142,8 +144,12 @@ class Tier1ImportTests(unittest.TestCase):
             "test/pre":[{"text":long_text,"url":"https://example.org/pre/1"}],
             "test/qa":[{"language_code":"eng","inputs":"Explain this topic in detail",
                         "targets":long_text}],
-            "test/instruction":[{"instruction":"Explain a topic","context":"",
-                                 "response":"This is a separate, clear and helpful answer."}],
+            "test/instruction":[
+                {"instruction":"Explain a topic","context":"unattributed copied passage",
+                 "response":"This is a separate, clear and helpful answer."},
+                {"instruction":"Explain a different topic","context":"",
+                 "response":"This is another separate, clear and helpful answer."}
+            ],
             "test/tree":[
                 {"message_id":"u1","parent_id":None,"role":"prompter","lang":"en",
                  "text":"Please explain this subject","deleted":False},
@@ -170,6 +176,10 @@ class Tier1ImportTests(unittest.TestCase):
             self.assertTrue(all(x["status"]=="completed" for x in report["source_reports"]))
             self.assertEqual(report["candidate_rows_by_source"],
                              {"pre":1,"qa":1,"instruction":1,"tree":1})
+            instruction_report = next(x for x in report["source_reports"] if x["source_id"]=="instruction")
+            self.assertEqual(instruction_report["quarantined_by_reason"],
+                             {"dolly_context_requires_source_attribution":1})
+            self.assertEqual(instruction_report["scanned"],2)
             self.assertFalse(report["training_approved"])
             pre_lines=(root/"out"/"pretrain_tier1_candidates.jsonl").read_text().splitlines()
             chat_lines=(root/"out"/"chat_tier1_candidates.jsonl").read_text().splitlines()
