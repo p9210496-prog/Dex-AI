@@ -36,6 +36,8 @@ class Tier1ConfigTests(unittest.TestCase):
         self.assertEqual(items["wikimedia_filtered_id_en"]["source_url_path"], "metadata.url")
         self.assertEqual(items["wikimedia_filtered_id_en"]["filter_path"], "metadata.namespace")
         self.assertEqual(items["wikimedia_filtered_id_en"]["allowed_values"], ["0"])
+        self.assertEqual(items["dolly_chat_en"]["filter_path"], "context")
+        self.assertEqual(items["dolly_chat_en"]["allowed_values"], [""])
         self.assertEqual(items["common_corpus_id_en"]["license_column"], "license")
         self.assertEqual(items["common_corpus_id_en"]["source_url_column"], "identifier")
 
