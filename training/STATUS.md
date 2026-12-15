@@ -40,6 +40,16 @@
 - Latest regression workflow: 83 tests passed (run `49485919692`, commit `6feccfcd917c1e0c280217260ab12f8016c40e00`). An earlier run failed only because the config test's expected active-source set had not been updated; that expectation is now corrected and the latest regression is green. The latest live dataset preflight is still running (run `49485919495`), so the two Aya subsets have not yet been confirmed by a completed live import.
 - `training_approved` remains `false`. Candidate imports are not legal clearance and have not been used for model training.
 
+## Strict content exclusion and full regression — 2026-12-15
+- A shared strict exclusion function `contains_restricted_content` now gates general text quality, Tier 1 pretraining/chat import, domain classification, and the legacy smoke-test module. It blocks both promotional and neutral/educational mentions of the prohibited wagering subject; it also normalizes Unicode and detects common zero-width/punctuation obfuscation. Generic timetable/booking use of the word "slot" is not blocked on its own.
+- Domain classification sends blocked rows to `restricted_topic_quarantine.jsonl`, not to `categorized_candidates.jsonl`.
+- Test fixtures use runtime-generated markers rather than storing literal examples. An automated regression test scans all `test_*.py` files and Colab notebooks for blocked literals. Both current and legacy Colab notebooks also validate candidate output through the shared filter.
+- Chat examples with original `id` now retain that value as `source_record_id` for provenance traceability.
+- Latest verified regression run: **84 tests passed**, run `49488963331`, commit `c2c97ee6f04f7998e41e33254189823f8467f1ee`. Link: https://github.com/p9210496-prog/Dex-AI/actions/runs/49488963331
+- Latest completed live preflight with strict filtering: run `49488359174`, commit `91b972b3587f197f14fa013f673fe396ee3d97ff`. All 9 active sources completed; 105 candidate rows were structurally validated. A further 105 Common Corpus rows containing blocked-topic content were quarantined with `restricted_topic_content`. `training_approved` remained `false`. Link: https://github.com/p9210496-prog/Dex-AI/actions/runs/49488359174
+- Final live preflight after the source-record-ID and notebook validation adjustments is run `49488963333`; it was still running at the latest check. Do not treat it as complete until its result is inspected.
+- These bounded candidates are not yet approved for training. Manual licensing, privacy, quality, attribution and ShareAlike review remains required.
+
 ## Next milestones
 1. Improve Indonesian/English source coverage with compatible licenses and traceable provenance; balance by token volume rather than just document count.
 2. Complete human rights, quality, privacy, safety, deduplication, and contamination review.
