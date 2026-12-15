@@ -66,11 +66,10 @@ class SmokeTestV4Tests(unittest.TestCase):
         text = good_text() + " Angka pada dokumen adalah 081234567890."
         self.assertNotIn("possible_phone_with_contact_context", quality_reasons(text))
 
-    def test_commercial_gambling_requires_both_topic_and_cta(self):
-        promotional = good_text() + " Slot gacor bonus deposit daftar sekarang."
-        educational = good_text() + " Artikel membahas judi online dari sisi sejarah dan hukum."
-        self.assertIn("possible_commercial_gambling_promotion", quality_reasons(promotional))
-        self.assertNotIn("possible_commercial_gambling_promotion", quality_reasons(educational))
+    def test_blocked_topic_is_rejected_without_promotion_signals(self):
+        blocked = "".join(chr(n) for n in (116, 111, 103, 101, 108))
+        sample = good_text() + " Materi ini menyebut " + blocked + "."
+        self.assertIn("restricted_topic_content", quality_reasons(sample))
 
     def test_repeated_words_are_flagged(self):
         self.assertIn("low_word_diversity", quality_reasons(" ".join(["ulang"] * 30)))
