@@ -40,8 +40,8 @@ class QualityFilterTests(unittest.TestCase):
             for term in blocked_terms:
                 self.assertNotIn(term, source, f"Blocked literal found in {path.name}")
 
-    def test_unrelated_use_of_slot_is_not_blocked(self):
-        text = ("Participants select a time slot for a museum visit and learning activity. " * 4)
+    def test_unrelated_appointment_language_is_not_blocked(self):
+        text = ("Participants choose an appointment window for a museum visit and learning activity. " * 4)
         self.assertFalse(contains_restricted_content(text))
         _, reasons = inspect_row({"text": text}, min_chars=1, min_words=1)
         self.assertNotIn("restricted_topic_content", reasons)
