@@ -158,6 +158,50 @@
         ""
       ],
       "filter_reason": "dolly_context_requires_source_attribution"
+    },
+    {
+      "source_id": "aya_collection_ind",
+      "dataset": "CohereLabs/aya_collection_language_split",
+      "config": "indonesian",
+      "split": "train",
+      "task": "chat_qa",
+      "language_column": "language",
+      "language_values": {
+        "id": [
+          "ind"
+        ]
+      },
+      "input_column": "inputs",
+      "output_column": "targets",
+      "rights_basis": "dataset_card",
+      "licenses": [
+        "Apache 2.0"
+      ],
+      "source_url": "https://huggingface.co/datasets/CohereLabs/aya_collection_language_split",
+      "dataset_card_url": "https://huggingface.co/datasets/CohereLabs/aya_collection_language_split",
+      "verify_language": true
+    },
+    {
+      "source_id": "aya_collection_en",
+      "dataset": "CohereLabs/aya_collection_language_split",
+      "config": "english",
+      "split": "train",
+      "task": "chat_qa",
+      "language_column": "language",
+      "language_values": {
+        "en": [
+          "eng"
+        ]
+      },
+      "input_column": "inputs",
+      "output_column": "targets",
+      "rights_basis": "dataset_card",
+      "licenses": [
+        "Apache 2.0"
+      ],
+      "source_url": "https://huggingface.co/datasets/CohereLabs/aya_collection_language_split",
+      "dataset_card_url": "https://huggingface.co/datasets/CohereLabs/aya_collection_language_split",
+      "verify_language": true
     }
   ],
   "deferred_sources": [
@@ -194,6 +238,51 @@
       "config": "20231201.en",
       "status": "hold_missing_work_level_rights",
       "reason": "The published row schema has only id, url, title and text; it does not provide per-work license/status. The bounded sample includes poems and song lyrics. Dataset-level CC BY-SA/GFDL declarations do not verify the copyright status of every underlying work. Keep out of commercial training until each work has a verified compatible license or public-domain basis."
+    },
+    {
+      "source_id": "nusax_mt_id_en",
+      "dataset": "indonlp/NusaX-MT",
+      "status": "hold_custom_translation_adapter_and_upstream_review",
+      "license": "CC BY-SA 4.0",
+      "use_stage": "translation-specific fine-tuning or evaluation only",
+      "reason": "Parallel translation benchmark; derived from SmSA comments/reviews on online platforms. Per its card, commercial reuse requires attribution, link to license, change indication, and ShareAlike for adapted material. Preserve citation and inspect upstream rights before use.",
+      "dataset_card_url": "https://huggingface.co/datasets/indonlp/NusaX-MT"
+    },
+    {
+      "source_id": "indonesian_legislation_norm_units",
+      "dataset": "Mendeley Data DOI 10.17632/8wpjvhh7g2.1",
+      "status": "hold_custom_mendeley_csv_adapter_and_document_review",
+      "license": "CC BY 4.0",
+      "use_stage": "Indonesian legal-domain supplemental corpus / legal NLP evaluation",
+      "reason": "90,588 norm units from 378 official Indonesian regulations (1945–2024) with page/line provenance. Commercial use under CC BY 4.0 requires attribution and change indication. Source PDFs are not redistributed; use as a narrow legal-domain supplement, not general conversational pretraining.",
+      "dataset_url": "https://data.mendeley.com/datasets/8wpjvhh7g2/1"
+    },
+    {
+      "source_id": "flores200_id_en",
+      "dataset": "facebookresearch/flores",
+      "status": "evaluation_only_custom_adapter",
+      "license": "CC BY-SA 4.0",
+      "use_stage": "translation evaluation only",
+      "reason": "Small professionally translated benchmark; commercial use is permitted under CC BY-SA with attribution and ShareAlike obligations. Do not treat as a large pretraining corpus. Cite the dataset paper.",
+      "dataset_url": "https://github.com/facebookresearch/flores"
+    },
+    {
+      "source_id": "ud_indonesian_gsd",
+      "dataset": "UniversalDependencies/UD_Indonesian-GSD",
+      "status": "evaluation_only_custom_adapter",
+      "license": "CC BY-SA 4.0",
+      "use_stage": "Indonesian grammar, tagging, and parser evaluation",
+      "reason": "A small Indonesian news/blog treebank. Commercial reuse is permitted with attribution and ShareAlike conditions; not a general language-model corpus.",
+      "dataset_url": "https://universaldependencies.org/treebanks/id_gsd/"
+    },
+    {
+      "source_id": "common_voice_indonesian_28",
+      "dataset": "Mozilla Common Voice Scripted Speech 28.0 - Indonesian",
+      "status": "separate_audio_pipeline_only",
+      "license": "CC0-1.0",
+      "use_stage": "future Indonesian speech recognition (ASR), not text pretraining",
+      "reason": "Mozilla Data Collective lists CC0-1.0, but forbids speaker identification and voice cloning, and asks that the dataset not be re-hosted or re-shared. Access/download through Mozilla Data Collective.",
+      "dataset_url": "https://mozilladatacollective.com/datasets/cmxnw4e4n00dr06mnab5b4b8a"
     }
   ],
   "training_approved": false
