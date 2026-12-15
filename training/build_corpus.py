@@ -9,6 +9,7 @@ import argparse
 import json
 import sys
 import hashlib
+import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +18,7 @@ DATASET_DIR = Path(__file__).resolve().parent / "dataset"
 if str(DATASET_DIR) not in sys.path:
     sys.path.insert(0, str(DATASET_DIR))
 
-from license_filter import classify_row
+from license_filter import canonicalize_license, classify_row
 from quality_filter import inspect_row
 
 
@@ -53,11 +54,25 @@ def load_manifest(path: Path) -> dict:
             raise ValueError("Each approval source must be an object.")
         source_id = str(item.get("source_id") or "").strip()
         revision = str(item.get("dataset_revision") or "").strip()
-        if not source_id or not revision or revision == "unresolved":
-            raise ValueError("Every approved source needs source_id and a pinned dataset_revision.")
+        if not source_id or not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("Every approved source needs a pinned 40-character lowercase commit SHA.")
         if item.get("rights_review_status") != "approved":
             raise ValueError(f"Source {source_id} is not marked rights_review_status=approved.")
-        approved_sources[source_id] = revision
+        raw_licenses = item.get("licenses")
+        if not isinstance(raw_licenses, list) or not raw_licenses:
+            raise ValueError(f"Source {source_id} must list the exact reviewed licenses.")
+        license_categories = {
+            canonicalize_license(value) for value in raw_licenses if isinstance(value, str)
+        }
+        license_categories.discard(None)
+        if not license_categories:
+            raise ValueError(f"Source {source_id} has no recognized reviewed license.")
+        if source_id in approved_sources:
+            raise ValueError(f"Duplicate source_id in approval manifest: {source_id}")
+        approved_sources[source_id] = {
+            "dataset_revision": revision,
+            "license_categories": license_categories,
+        }
     return {**manifest, "_approved_sources": approved_sources}
 
 
@@ -67,11 +82,27 @@ def validate_record(row: dict, approved_sources: dict, policy: str = "sharealike
     if language not in LANGUAGES:
         errors.append("language_not_supported")
     source_id = str(row.get("source_id") or "")
-    expected_revision = approved_sources.get(source_id)
-    if not expected_revision:
+    source_approval = approved_sources.get(source_id)
+    if not source_approval:
         errors.append("source_not_in_approval_manifest")
-    elif row.get("dataset_revision") != expected_revision:
-        errors.append("dataset_revision_not_approved")
+    else:
+        if row.get("dataset_revision") != source_approval["dataset_revision"]:
+            errors.append("dataset_revision_not_approved")
+        row_license_values = row.get("licenses")
+        if row_license_values is None:
+            row_license_values = row.get("license")
+        if isinstance(row_license_values, str):
+            row_license_values = [row_license_values]
+        elif not isinstance(row_license_values, (list, tuple)):
+            row_license_values = []
+        row_license_categories = {
+            canonicalize_license(value) for value in row_license_values
+            if isinstance(value, str)
+        }
+        row_license_categories.discard(None)
+        approved_license_categories = source_approval["license_categories"]
+        if not row_license_categories or not row_license_categories.issubset(approved_license_categories):
+            errors.append("license_not_approved_in_manifest")
     if row.get("rights_review_status") != "approved":
         errors.append("record_rights_not_approved")
     if row.get("manual_rights_review_required") is not False:
