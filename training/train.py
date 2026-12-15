@@ -10,7 +10,10 @@ from pathlib import Path
 import sentencepiece as spm
 import torch
 
-try:\n    from .model import DEXLanguageModel\nexcept ImportError:  # Supports running this file directly from training/.\n    from model import DEXLanguageModel
+try:
+    from .model import DEXLanguageModel
+except ImportError:  # Supports running this file directly from training/.
+    from model import DEXLanguageModel
 
 
 def file_sha256(path: Path) -> str:
