@@ -22,7 +22,7 @@ CONTACT_CONTEXT_RE = re.compile(r"\b(?:tel(?:p)?\.?|phone|mobile|hp|whatsapp|wa|
 RESTRICTED_TOPIC_RE = re.compile(
     r"\b(?:judi|judol|berjudi|penjudi|perjudian|togel|lotere|lottery|"
     r"gambling|casino|kasino|poker|roulette|blackjack|sportsbook|"
-    r"betting|taruhan|wager(?:ing)?)\b", re.I
+    r"betting|taruhan|wager(?:ing)?|gacor|maxwin|jackpot)\b", re.I
 )
 RESTRICTED_COMPOUND_RE = re.compile(
     r"\b(?:judi\s*online|slot\s*(?:online|gacor)|togel\s*online|"
@@ -32,7 +32,7 @@ RESTRICTED_COMPOUND_RE = re.compile(
 RESTRICTED_COMPACT_TERMS = (
     "judi", "judol", "perjudian", "togel", "lotere", "lottery",
     "gambling", "casino", "kasino", "poker", "roulette", "blackjack",
-    "sportsbook", "betting", "taruhan", "wagering", "maxwin", "jackpot",
+    "sportsbook", "betting", "taruhan", "wagering", "gacor", "maxwin", "jackpot",
     "judionline", "slotonline", "slotgacor", "togelonline",
     "situsjudi", "situstogel", "situsslot", "casinoonline",
     "kasinoonline", "pokeronline", "bettingonline", "taruhanonline",
@@ -61,8 +61,14 @@ def contains_restricted_content(text):
     normalized = normalize(text).casefold()
     if RESTRICTED_TOPIC_RE.search(normalized) or RESTRICTED_COMPOUND_RE.search(normalized):
         return True
-    compact = re.sub(r"[^a-z0-9]+", "", normalized)
-    return any(term in compact for term in RESTRICTED_COMPACT_TERMS)
+    tokens = re.findall(r"[a-z0-9]+", normalized)
+    # Join short adjacent tokens to catch punctuation/spacing obfuscation while
+    # avoiding matches that cross ordinary word boundaries in normal prose.
+    for size in range(1, 5):
+        for start in range(0, len(tokens) - size + 1):
+            if "".join(tokens[start:start + size]) in RESTRICTED_COMPACT_TERMS:
+                return True
+    return False
 
 
 def inspect_row(record, min_chars=120, min_words=20):
