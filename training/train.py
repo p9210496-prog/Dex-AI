@@ -10,7 +10,7 @@ from pathlib import Path
 import sentencepiece as spm
 import torch
 
-from model import DEXLanguageModel
+try:\n    from .model import DEXLanguageModel\nexcept ImportError:  # Supports running this file directly from training/.\n    from model import DEXLanguageModel
 
 
 def file_sha256(path: Path) -> str:
@@ -31,12 +31,18 @@ def load_tokens(corpus_path: Path, tokenizer_path: Path) -> torch.Tensor:
     return torch.tensor(encoded, dtype=torch.long)
 
 
-def split_tokens(tokens: torch.Tensor, validation_fraction: float = 0.05):
+def split_tokens(tokens: torch.Tensor, validation_fraction: float = 0.05, block_size: int = 128):
     if not 0.01 <= validation_fraction <= 0.25:
         raise ValueError("validation_fraction must be between 0.01 and 0.25.")
+    if block_size < 2:
+        raise ValueError("block_size must be at least 2.")
     split_at = int(len(tokens) * (1.0 - validation_fraction))
-    if split_at < 256 or len(tokens) - split_at < 64:
-        raise ValueError("Corpus is too small for the requested train/validation split.")
+    minimum_partition = block_size + 2
+    if split_at < minimum_partition or len(tokens) - split_at < minimum_partition:
+        raise ValueError(
+            f"Each train/validation partition needs at least {minimum_partition} tokens "
+            "for the configured block_size."
+        )
     return tokens[:split_at], tokens[split_at:]
 
 
@@ -135,8 +141,8 @@ def main() -> None:
     processor = spm.SentencePieceProcessor(model_file=str(args.tokenizer_model))
     id_tokens = load_tokens(args.data_id, args.tokenizer_model)
     en_tokens = load_tokens(args.data_en, args.tokenizer_model)
-    train_id, val_id = split_tokens(id_tokens, args.validation_fraction)
-    train_en, val_en = split_tokens(en_tokens, args.validation_fraction)
+    train_id, val_id = split_tokens(id_tokens, args.validation_fraction, args.block_size)
+    train_en, val_en = split_tokens(en_tokens, args.validation_fraction, args.block_size)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = DEXLanguageModel(
         vocab_size=processor.get_piece_size(),
