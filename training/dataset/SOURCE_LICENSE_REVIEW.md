@@ -44,6 +44,14 @@ This inventory distinguishes dataset-level license declarations from rights in t
 - **CC BY-NC / CC BY-NC-SA:** not suitable for a commercial product unless separate permission is obtained.
 - **ODC-By 1.0:** database-rights licensing is not a blanket license for every copyrighted item contained in a web crawl.
 
+## Content exclusion applied to the corpus pipeline
+
+- The shared quality filter rejects every mention of the project's prohibited wagering topic, even in neutral, explanatory, historical, or educational prose.
+- The filter is applied to pretraining text and to the combined prompt/answer text used by chat sources.
+- The Tier 1 live-preflight workflow independently checks every candidate output and fails if a blocked-topic row is present.
+- Regression tests use runtime-generated markers rather than storing literal examples. The tests also scan test files and notebooks to ensure those literals are not checked into the repository.
+- This is a conservative subject-matter exclusion. It is not a guarantee that every indirect euphemism, image, or external linked page can be detected; manual review remains required.
+
 ## Required gate before any training
 
 1. Pin a dataset revision and record download date, source URL, record ID, original author/source, language, and exact license.
