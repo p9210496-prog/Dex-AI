@@ -432,7 +432,7 @@ def run_pipeline(
             "emails": "quarantined; redacted in quarantine preview",
             "phone_numbers": "quarantined only when contact context is also present; redacted in preview",
             "duplicates": "normalized SHA-256 fingerprint within each language stream",
-            "gambling_promotion": "flagged only when gambling phrases and commercial CTA phrases both appear",
+            "restricted_topic_content": "all mentions are rejected, regardless of whether they are promotional or educational",
         },
         "outputs": {
             "samples": str(samples_path),
