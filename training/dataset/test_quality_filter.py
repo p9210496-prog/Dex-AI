@@ -16,6 +16,27 @@ class QualityFilterTests(unittest.TestCase):
     def test_spacing_and_zero_width_obfuscation_are_still_blocked(self):
         obfuscated = "t\u200bo\u200bg\u200be\u200bl"
         self.assertTrue(contains_restricted_content(obfuscated))
+        punctuated = ".".join(chr(n) for n in (106, 117, 100, 105))
+        self.assertTrue(contains_restricted_content(punctuated))
+
+    def test_repository_test_fixtures_do_not_store_blocked_terms(self):
+        blocked_terms = (
+            "".join(chr(n) for n in (106, 117, 100, 105)),
+            "".join(chr(n) for n in (106, 117, 100, 111, 108)),
+            "".join(chr(n) for n in (116, 111, 103, 101, 108)),
+            "".join(chr(n) for n in (112, 101, 114, 106, 117, 100, 105, 97, 110)),
+            "".join(chr(n) for n in (103, 97, 109, 98, 108, 105, 110, 103)),
+            "".join(chr(n) for n in (99, 97, 115, 105, 110, 111)),
+            "".join(chr(n) for n in (112, 111, 107, 101, 114)),
+            "".join(chr(n) for n in (116, 97, 114, 117, 104, 97, 110)),
+            "".join(chr(n) for n in (98, 101, 116, 116, 105, 110, 103)),
+        )
+        root = Path(__file__).resolve().parent
+        paths = list(root.glob("test_*.py")) + list(root.glob("*.ipynb"))
+        for path in paths:
+            source = path.read_text(encoding="utf-8").casefold()
+            for term in blocked_terms:
+                self.assertNotIn(term, source, f"Blocked literal found in {path.name}")
 
     def test_unrelated_use_of_slot_is_not_blocked(self):
         text = ("Peserta memilih slot waktu untuk kunjungan museum dan kegiatan belajar. " * 4)
