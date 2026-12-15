@@ -142,7 +142,7 @@ class Tier1ImportTests(unittest.TestCase):
             "test/pre":[{"text":long_text,"url":"https://example.org/pre/1"}],
             "test/qa":[{"language_code":"eng","inputs":"Explain this topic in detail",
                         "targets":long_text}],
-            "test/instruction":[{"instruction":"Explain a topic","context":long_text,
+            "test/instruction":[{"instruction":"Explain a topic","context":"",
                                  "response":"This is a separate, clear and helpful answer."}],
             "test/tree":[
                 {"message_id":"u1","parent_id":None,"role":"prompter","lang":"en",
@@ -209,7 +209,7 @@ class Tier1ImportTests(unittest.TestCase):
     def test_dolly_context_filter_holds_rows_without_source_attribution(self):
         source = {"filter_path":"context","allowed_values":[""]}
         self.assertTrue(matches_source_filters({"context":""},source))
-        self.assertFalse(matches_source_filters({"context":"copied source passage"},source)
+        self.assertFalse(matches_source_filters({"context":"copied source passage"},source))
 
 
 if __name__ == "__main__":
