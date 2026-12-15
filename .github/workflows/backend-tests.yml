@@ -1,13 +1,17 @@
-name: DEX backend tests
+name: DEX project checks
 
 on:
   push:
     paths:
       - "backend/**"
+      - "frontend/**"
+      - "render.yaml"
       - ".github/workflows/backend-tests.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "frontend/**"
+      - "render.yaml"
       - ".github/workflows/backend-tests.yml"
   workflow_dispatch:
 
@@ -27,3 +31,19 @@ jobs:
           pip install -r backend/requirements.txt pytest pytest-asyncio
       - name: Run backend tests
         run: PYTHONPATH=. pytest -q backend/tests
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
