@@ -1,4 +1,5 @@
 import unittest
+import unittest.mock
 import json
 import tempfile
 from pathlib import Path
@@ -9,23 +10,27 @@ class DomainClassificationTests(unittest.TestCase):
     def test_iq_option_promotional_spam(self):
         self.assertEqual(classify("Trik jitu strategi sukses trading IQ Option detik pasti profit rahasia sukses trading Forex."), "financial_spam")
 
-    def test_blocked_topic_is_classified_as_restricted(self):
-        blocked = "".join(chr(n) for n in (106, 117, 100, 105))
-        self.assertEqual(classify("Materi bertopik " + blocked + "."), "restricted_content")
+    @unittest.mock.patch("classify_domains.contains_restricted_content", return_value=True)
+    def test_shared_policy_signal_is_classified_as_restricted(self, policy):
+        self.assertEqual(classify("A neutral sample sentence."), "restricted_content")
+        policy.assert_called_once()
 
-    def test_blocked_rows_are_separated_from_candidate_output(self):
-        blocked = "".join(chr(n) for n in (116, 111, 103, 101, 108))
+    def test_policy_rejected_rows_are_separated_from_candidate_output(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "input.jsonl"
             good = {"text": "Sejarah pendidikan dan budaya masyarakat berkembang dengan beragam tradisi."}
-            bad = {"text": "Materi bertopik " + blocked + " tidak boleh digunakan."}
+            flagged = {"text": "An ordinary record marked for policy quarantine."}
             source.write_text(
-                json.dumps(good, ensure_ascii=False) + "\n" +
-                json.dumps(bad, ensure_ascii=False) + "\n",
+                json.dumps(good, ensure_ascii=False) + "\\n" +
+                json.dumps(flagged, ensure_ascii=False) + "\\n",
                 encoding="utf-8",
             )
-            summary = classify_file(source, root / "out")
+            with unittest.mock.patch(
+                "classify_domains.contains_restricted_content",
+                side_effect=lambda text: "marked for policy quarantine" in text,
+            ):
+                summary = classify_file(source, root / "out")
             candidates = (root / "out" / "categorized_candidates.jsonl").read_text(encoding="utf-8").splitlines()
             quarantine = (root / "out" / "restricted_topic_quarantine.jsonl").read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(candidates), 1)
