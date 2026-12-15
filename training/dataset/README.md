@@ -58,8 +58,8 @@ Never use the preflight JSONL directly as training data.
 
 1. Manually review the actual source items and licensing obligations (including attribution, NOTICE, ShareAlike, upstream rights, privacy, quality, deduplication, and contamination).
 2. Produce a reviewed JSONL where every record has `rights_review_status=approved`, `manual_rights_review_required=false`, its original `source_record_id`, exact `dataset_revision`, source URL, and license metadata.
-3. Produce a human-reviewed approval manifest. It must list each allowed `source_id`, exact dataset revision, reviewer, review date, and approved rights status.
-4. Build the corpus using `training/build_corpus.py`. The builder fails closed and removes stale output corpora before validation, so a failed rebuild cannot leave old corpus files appearing current.
+3. Start from `training/approval_manifest.example.json`. Produce a human-reviewed approval manifest listing each allowed `source_id`, exact 40-character dataset revision, exact canonical license set, reviewer, review date, and approved rights status. The exact per-record license must be included in that source's approved license list.
+4. Build the corpus using `training/build_corpus.py`. The builder fails closed if a source revision or record license differs from the manifest, and removes stale output corpora before validation, so a failed rebuild cannot leave old corpus files appearing current.
 5. Train the SentencePiece tokenizer and model using the instructions in `training/README.md`.
 
 ## Disabled legacy paths
