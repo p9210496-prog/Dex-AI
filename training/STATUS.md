@@ -31,6 +31,15 @@
 - NusaX-MT declares CC BY-SA 4.0 and contains human-produced parallel translation data across 12 languages. It may be useful for a later Indonesian-English translation-specific task/evaluation, after review; it is not a general pretraining corpus.
 - SEACrowd/identic declares CC BY-NC-SA 3.0. Hold it out of any commercial Vekora model unless rights are separately clarified.
 
+## Dataset source expansion and licensing review — 2026-12-15
+- Added two candidate instruction-tuning sources from `CohereLabs/aya_collection_language_split`: Indonesian subset (`indonesian`, `ind`) and English subset (`english`, `eng`), both declared Apache 2.0 by the dataset card. The card reports 4,166,051 Indonesian and 17,838,105 English examples and explicitly permits academic or commercial use. These are prompt-completion/instruction examples, not a replacement for general base-pretraining text.
+- Extended import provenance retention to keep Aya's `dataset_name`, `sub_dataset_name`, `task_type`, `template_id`, `language`, `script`, and `split`.
+- Added `training/dataset/SOURCE_LICENSE_REVIEW.md` with reviewed commercial-use terms, usage stages, and hold/defer decisions.
+- Added research-only/deferred entries: NusaX-MT (CC BY-SA 4.0; translation-specific), Indonesian legislation norm units (CC BY 4.0; legal-domain supplement), FLORES-200 (CC BY-SA 4.0; translation evaluation), UD Indonesian GSD (CC BY-SA 4.0; grammar evaluation), and Mozilla Common Voice Indonesian 28.0 (CC0-1.0 but no speaker identification, voice cloning, or dataset re-hosting/re-sharing).
+- Current configured active sources: 9, including the two new Aya Collection language subsets. Additional sources remain deferred pending dedicated adapters or restricted-task handling.
+- A regression run on the initial source-expansion commit failed only because the config test's expected active-source set had not been updated. The test was corrected in commit `13baa7600faa0e60f2f8012be09f6684090dcf10`; rerun/validation is still pending.
+- `training_approved` remains `false`. Candidate imports are not legal clearance and have not been used for model training.
+
 ## Next milestones
 1. Improve Indonesian/English source coverage with compatible licenses and traceable provenance; balance by token volume rather than just document count.
 2. Complete human rights, quality, privacy, safety, deduplication, and contamination review.
