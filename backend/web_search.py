@@ -54,6 +54,20 @@ def _safe_reason(status_code: int | None = None) -> str:
     return "network_or_timeout_error"
 
 
+def _firecrawl_payload(query: str, limit: int, language: str) -> dict[str, Any]:
+    return {
+        "query": query,
+        "limit": limit,
+        "sources": ["web"],
+        "country": "ID" if language == "id" else "US",
+    }
+
+
+def _jina_payload(query: str) -> dict[str, str]:
+    # Documented Jina Search POST schema: q + options.
+    return {"q": query, "options": "Default"}
+
+
 def _normalize_results(items: Any, provider: str, limit: int) -> list[dict[str, str]]:
     if not isinstance(items, list):
         return []
@@ -113,12 +127,7 @@ async def _search_firecrawl(query: str, limit: int, language: str) -> list[dict[
     if not api_key:
         raise ProviderError("not_configured")
 
-    payload = {
-        "query": query,
-        "limit": limit,
-        "sources": ["web"],
-        "country": "ID" if language == "id" else "US",
-    }
+    payload = _firecrawl_payload(query, limit, language)
     try:
         async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             response = await client.post(
@@ -156,13 +165,7 @@ async def _search_jina(query: str, limit: int, language: str) -> list[dict[str, 
     if not api_key:
         raise ProviderError("not_configured")
 
-    # Jina Search's documented POST schema uses q and options. Language/country
-    # hints are not sent as undocumented query fields; callers can express them
-    # in the search query when needed.
-    payload = {
-        "q": query,
-        "options": "Default",
-    }
+    payload = _jina_payload(query)
     try:
         async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
             response = await client.post(
