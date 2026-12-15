@@ -2,7 +2,9 @@
 
 import { FormEvent, useState } from "react";
 
-// Web search is opt-in; regular chat does not call external search providers.\n\ntype WebSource = {
+// Web search is opt-in; regular chat does not call external search providers.
+
+type WebSource = {
   title: string;
   url: string;
   snippet: string;
