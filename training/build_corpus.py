@@ -88,6 +88,12 @@ def build(input_path: Path, manifest_path: Path, output_dir: Path) -> dict:
     approved_sources = manifest["_approved_sources"]
     policy = str(manifest.get("rights_policy") or "sharealike")
     output_dir.mkdir(parents=True, exist_ok=True)
+    # Remove stale corpus products before validating new approvals, so a failed
+    # rebuild cannot leave yesterday's approved corpus looking current.
+    for stale_name in ("corpus.txt", "corpus_id.txt", "corpus_en.txt"):
+        stale_path = output_dir / stale_name
+        if stale_path.exists():
+            stale_path.unlink()
 
     accepted = {"id": [], "en": []}
     failures = Counter()
@@ -164,7 +170,7 @@ def build(input_path: Path, manifest_path: Path, output_dir: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Manually approved JSONL records, never raw preflight candidates.")
-    parser.add_argument("--approval-manifest", type=Path, required=True, help="Owner-signed JSON manifest with per-source approval.")
+    parser.add_argument("--approval-manifest", type=Path, required=True, help="Human-reviewed JSON manifest with per-source approval.")
     parser.add_argument("--out", type=Path, default=Path("training/data/approved"))
     args = parser.parse_args()
     print(json.dumps(build(args.input, args.approval_manifest, args.out), ensure_ascii=False, indent=2))
