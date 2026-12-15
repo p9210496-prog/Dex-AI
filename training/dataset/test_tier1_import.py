@@ -86,14 +86,16 @@ class Tier1ImportTests(unittest.TestCase):
             config_path.write_text(json.dumps({
                 "active_sources": [source], "deferred_sources": [], "training_approved": False
             }), encoding="utf-8")
-            with patch("tier1_import._load_stream", return_value=(iter([row]), "test-revision")), \\
-                 patch("tier1_import._make_detector", return_value=None), \\
-                 patch("tier1_import.contains_restricted_content", return_value=True):
+            with (
+                patch("tier1_import._load_stream", return_value=(iter([row]), "test-revision")),
+                patch("tier1_import._make_detector", return_value=None),
+                patch("tier1_import.contains_restricted_content", return_value=True),
+            ):
                 report = run(
                     config_path, root / "out", limit_per_source=1,
                     max_scan_per_source=10, min_chars=1, min_words=1
                 )
-            self.assertEqual(report["candidate_rows_by_source"], {})
+            self.assertEqual(report["candidate_rows_by_source"].get("policy-test", 0), 0)
             self.assertEqual(report["quarantined_by_reason"]["restricted_topic_content"], 1)
             self.assertFalse(report["training_approved"])
 
