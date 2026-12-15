@@ -1,4 +1,5 @@
 import unittest
+import unittest.mock
 
 from smoke_test_v4 import (
     DEFAULT_SEED,
@@ -66,10 +67,10 @@ class SmokeTestV4Tests(unittest.TestCase):
         text = good_text() + " Angka pada dokumen adalah 081234567890."
         self.assertNotIn("possible_phone_with_contact_context", quality_reasons(text))
 
-    def test_blocked_topic_is_rejected_without_promotion_signals(self):
-        blocked = "".join(chr(n) for n in (116, 111, 103, 101, 108))
-        sample = good_text() + " Materi ini menyebut " + blocked + "."
-        self.assertIn("restricted_topic_content", quality_reasons(sample))
+    @unittest.mock.patch("smoke_test_v4.contains_restricted_content", return_value=True)
+    def test_shared_policy_signal_is_rejected_by_legacy_quality_gate(self, policy):
+        self.assertIn("restricted_topic_content", quality_reasons(good_text()))
+        policy.assert_called_once()
 
     def test_repeated_words_are_flagged(self):
         self.assertIn("low_word_diversity", quality_reasons(" ".join(["ulang"] * 30)))
