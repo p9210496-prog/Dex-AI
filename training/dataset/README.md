@@ -43,6 +43,7 @@ The active allowlist is `sources.tier1.json`:
 - Wikimedia Filtered: Indonesian/English main-namespace text with item-level license and source URL metadata.
 - PleIAs Common Corpus: Indonesian/English rows with per-document license and identifier.
 - Aya Dataset: Indonesian/English prompt/answer examples.
+- Aya Collection language split: separate Indonesian (`indonesian`) and English (`english`) instruction examples under Apache 2.0; kept for instruction fine-tuning, with per-row source metadata preserved.
 - OpenAssistant OASST2: reviewed conversation messages reconstructed through parent links.
 - Databricks Dolly 15k: English instructions; rows with non-empty context remain held because upstream context attribution is not available in the row schema.
 
@@ -67,6 +68,7 @@ A successful preflight means only that the bounded importer completed and its ou
 - Source provenance and revision traceability.
 - Indonesian/English correctness, quality, duplicates, spam, templates and contamination.
 - Privacy and safety issues.
+- Strict blocked-topic exclusion: all matches are quarantined; the tests and notebooks must not contain literal examples of the blocked subject.
 
 Keep `training_approved: false` until these reviews are complete. Do not start training from the preflight sample.
 
