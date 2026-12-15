@@ -31,7 +31,7 @@ def get_path(row, dotted_path):
     for part in str(dotted_path or "").split("."):
         if not part:
             return None
-        if not isinstance(value, dict):
+        if not isinstance(value, Mapping):
             return None
         value = value.get(part)
     return value
@@ -141,6 +141,8 @@ def _record_metadata(row, source, source_url, license_value, language, language_
         "dataset_revision": source.get("_resolved_revision") or source.get("revision") or "unresolved",
         "license": license_value if license_value is not None else source.get("licenses"),
         "rights_basis": source.get("rights_basis"),
+        "rights_review_status": "pending",
+        "manual_rights_review_required": True,
         "language_detection": language_method,
     }
     source_metadata = _source_metadata(row)
@@ -270,6 +272,8 @@ def build_chat_record(row, source, detector, language=None, prompt=None, answer=
         "dataset_revision": source.get("_resolved_revision") or source.get("revision") or "unresolved",
         "license": license_value if license_value is not None else source.get("licenses"),
         "rights_basis": source.get("rights_basis"),
+        "rights_review_status": "pending",
+        "manual_rights_review_required": True,
         "language_detection": language_method,
         "rights_category": category or "unknown",
     }
@@ -347,6 +351,12 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             break
                         if not isinstance(row, Mapping):
                             rejected["row_not_mapping"] += 1
+                            quarantine.write(json.dumps({
+                                "source_id": source["source_id"],
+                                "record_shape": type(row).__name__,
+                                "record_preview": str(row)[:500],
+                                "reasons": ["row_not_mapping"],
+                            }, ensure_ascii=False) + "\\n")
                             continue
                         if row.get(source.get("deleted_column", "deleted")):
                             continue
@@ -405,6 +415,12 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             break
                         if not isinstance(row, Mapping):
                             rejected["row_not_mapping"] += 1
+                            quarantine.write(json.dumps({
+                                "source_id": source["source_id"],
+                                "record_shape": type(row).__name__,
+                                "record_preview": str(row)[:500],
+                                "reasons": ["row_not_mapping"],
+                            }, ensure_ascii=False) + "\\n")
                             continue
                         if not matches_source_filters(row, source):
                             rejected[source.get("filter_reason", "source_filter_excluded")] += 1
