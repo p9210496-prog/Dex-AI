@@ -1,29 +1,33 @@
-# DEX AI — PyTorch training starter
+# DEX AI — Model training pipeline
 
-This directory contains the first small decoder-only Transformer prototype for DEX AI.
+The DEX base model is a decoder-only Transformer initialized from random weights.
+It is intended to learn Indonesian and English first; this is not a language-learning-only product. The eventual assistant is intended for general-purpose tasks, but that requires sufficient approved data, compute, evaluations, and deployment work.
 
-## Principles
-- Model parameters are initialized randomly in `model.py`.
-- No pretrained model weights or external model API are used.
-- The starter tokenizer is character-level and is built only from the supplied corpus.
-- This is an educational prototype, not yet a capable assistant or production model.
+## Safe, reproducible sequence
 
-## Run in Google Colab or another Python environment
+1. Import bounded samples using `training/dataset/tier1_import.py`. These files are candidates only.
+2. Manually inspect data, rights, attribution/ShareAlike duties, privacy, quality, contamination, and source provenance.
+3. Create an owner-reviewed approval manifest and a JSONL file whose individual records have `rights_review_status=approved` and `manual_rights_review_required=false`.
+4. Build corpus files using `training/build_corpus.py`. The builder fails closed and writes no corpus if any row is unapproved or invalid.
+5. Train a bilingual SentencePiece tokenizer with `training/train_tokenizer.py`.
+6. Run a small random-initialization experiment with `training/train.py`. It reports train/validation loss and writes resumable checkpoints.
+
+## Commands
+
+From the repository root:
 
 ```bash
-pip install -r requirements.txt
-python train.py --data data/corpus.txt --steps 2000
+python -m pip install -r training/requirements.txt
+python -m unittest discover -s training/tests -p "test_*.py" -v
+python training/build_corpus.py --input training/data/reviewed/approved.jsonl --approval-manifest training/data/reviewed/approval_manifest.json --out training/data/approved
+python training/train_tokenizer.py --input training/data/approved/corpus.txt --model-prefix training/tokenizer/dex_bilingual --vocab-size 8000
+python training/train.py --data training/data/approved/corpus.txt --tokenizer-model training/tokenizer/dex_bilingual.model --steps 2000
 ```
 
-Place your own UTF-8 plain-text training corpus at `data/corpus.txt`. Do not commit private or copyrighted datasets without permission. The script saves a checkpoint under `checkpoints/`.
+The example paths above are created only after the human review stage. Never point the builder at the raw preflight candidate files.
 
-## Current limitations
-- Character-level tokenization is a temporary baseline; a multilingual subword tokenizer is a later milestone.
-- The starter has no instruction tuning, evaluation suite, retrieval, safety layer, or chat serving integration.
-- Training quality depends heavily on corpus quality, size, compute, and training time. A successful run does not mean the model is conversationally capable.
+## Model limitations
 
-## Suggested next steps
-1. Validate the code with a tiny permitted sample corpus.
-2. Add a proper multilingual tokenizer and dataset pipeline.
-3. Add validation loss, checkpoint resume, and reproducible experiment settings.
-4. Train and evaluate on Google Colab before connecting any model to FastAPI.
+The current starter architecture is small (4 layers, 4 attention heads, 128-dimensional embeddings, 128-token context). It is suitable for pipeline and compute experiments, not for claiming a capable general assistant. Real capability will require a much larger, balanced corpus and substantially more compute, instruction tuning, evaluation, safety testing, and serving work.
+
+C++ can be considered later for optimized inference/runtime components; it does not replace the Python/PyTorch training pipeline.
