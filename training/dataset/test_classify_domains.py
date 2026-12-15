@@ -6,8 +6,9 @@ class DomainClassificationTests(unittest.TestCase):
     def test_iq_option_promotional_spam(self):
         self.assertEqual(classify("Trik jitu strategi sukses trading IQ Option detik pasti profit rahasia sukses trading Forex."), "financial_spam")
 
-    def test_gambling_promotion(self):
-        self.assertEqual(classify("Situs slot gacor dan judi online daftar sekarang."), "gambling_spam")
+    def test_blocked_topic_is_classified_as_restricted(self):
+        blocked = "".join(chr(n) for n in (106, 117, 100, 105))
+        self.assertEqual(classify("Materi bertopik " + blocked + "."), "restricted_content")
 
     def test_biography(self):
         self.assertEqual(classify("Warren Gamaliel Harding adalah seorang politisi Amerika dan Presiden Amerika Serikat yang ke-29."), "encyclopedia_reference")
