@@ -1,6 +1,6 @@
 import pytest
 
-import web_search
+from backend import web_search
 
 
 @pytest.mark.asyncio
