@@ -7,7 +7,7 @@ import torch
 
 from training.build_corpus import build, load_manifest, validate_record
 from training.model import DEXLanguageModel
-from training.train import get_balanced_batch, split_tokens
+from training.train import get_balanced_batch, split_tokens, verify_approval_bundle
 
 
 def valid_record(language: str, source_id: str, revision: str):
@@ -70,9 +70,66 @@ class ApprovedCorpusTests(unittest.TestCase):
             )
             summary = build(input_path, manifest_path, root / "out")
             self.assertTrue(summary["corpus_written"])
+            self.assertTrue(summary["training_approved"])
             self.assertEqual(summary["approved_records_by_language"], {"id": 1, "en": 1})
             self.assertTrue((root / "out" / "corpus_id.txt").exists())
             self.assertTrue((root / "out" / "corpus_en.txt").exists())
+            approval = verify_approval_bundle(
+                root / "out" / "corpus_id.txt",
+                root / "out" / "corpus_en.txt",
+                root / "out" / "corpus_build_summary.json",
+                manifest_path,
+            )
+            self.assertEqual(approval["reviewer"], "Project owner")
+
+    def test_trainer_rejects_changed_corpus_after_approval(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(self.make_manifest()), encoding="utf-8")
+            rows = [
+                valid_record("id", "approved-id", "a" * 40),
+                valid_record("en", "approved-en", "b" * 40),
+            ]
+            input_path = root / "approved.jsonl"
+            input_path.write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                encoding="utf-8",
+            )
+            out = root / "out"
+            build(input_path, manifest_path, out)
+            with (out / "corpus_id.txt").open("a", encoding="utf-8") as stream:
+                stream.write("tampered")
+            with self.assertRaises(ValueError):
+                verify_approval_bundle(
+                    out / "corpus_id.txt", out / "corpus_en.txt",
+                    out / "corpus_build_summary.json", manifest_path
+                )
+
+    def test_trainer_rejects_manifest_changed_after_build(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(self.make_manifest()), encoding="utf-8")
+            rows = [
+                valid_record("id", "approved-id", "a" * 40),
+                valid_record("en", "approved-en", "b" * 40),
+            ]
+            input_path = root / "approved.jsonl"
+            input_path.write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                encoding="utf-8",
+            )
+            out = root / "out"
+            build(input_path, manifest_path, out)
+            manifest = self.make_manifest()
+            manifest["reviewer"] = "Different reviewer"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_approval_bundle(
+                    out / "corpus_id.txt", out / "corpus_en.txt",
+                    out / "corpus_build_summary.json", manifest_path
+                )
 
     def test_any_unapproved_record_fails_closed_without_corpus_output(self):
         with tempfile.TemporaryDirectory() as temp:
