@@ -131,3 +131,11 @@ The importer resolves each dataset's current Hugging Face commit SHA before stre
 The importer uses conservative language/quality checks, exact duplicate fingerprints, and a gambling-promotion rule requiring gambling language plus a commercial call-to-action. Educational or neutral discussion is not rejected solely for mentioning gambling. This is a screening pass, not a guarantee that every spam variant is detected.
 
 The default output status is always candidate/quarantine; `training_approved` remains `false`. Do not start training until candidate samples, source provenance, licenses, share-alike attribution, privacy, and safety have been manually reviewed.
+
+## Automated live 10-language verification
+
+The GitHub Actions workflow `.github/workflows/language-smoke-test.yml` runs the pinned v4 smoke test against the live Hugging Face sources. It targets 25 review samples per language (250 total), scans at most 20,000 records per language, validates pinned source revisions and dataset-card metadata, and uploads the complete review package as an Actions artifact.
+
+A successful run establishes only that the bounded source-availability/screening test completed. It does **not** approve training: all selected records remain `PENDING`, the eight regional languages require native-speaker review, and source-level rights/provenance and intended-use obligations must be checked separately.
+
+The Tier 1 importer is deliberately a separate Indonesian/English preflight; its success must not be described as completion of the 10-language stage.
