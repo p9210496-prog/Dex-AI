@@ -1,10 +1,9 @@
 """Conservative quality screening for verified multilingual corpus candidates.
 
-This is a review gate, not an automatic declaration that data is safe or licensed.
+This is a conservative content gate, not a declaration that data is safe or licensed.
 It preserves every input row in either candidates.jsonl or quarantine.jsonl and
-records reasons. Promotional gambling is flagged only when gambling terms occur
-with commercial/CTA signals; educational discussion is not rejected by that
-rule alone.
+records reasons. Any mention of the blocked wagering topic is quarantined, even
+when it appears in neutral, educational, or non-promotional prose.
 """
 import argparse
 import json
@@ -18,20 +17,24 @@ URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
 EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
 CONTACT_CONTEXT_RE = re.compile(r"\b(?:tel(?:p)?\.?|phone|mobile|hp|whatsapp|wa|hubungi|kontak|contact|call|sms)\b", re.I)
-# Require an explicit online-gambling phrase; generic words such as
-# "casino", "taruhan", "poker", or "situs resmi" also occur in neutral prose.
-GAMBLING_RE = re.compile(
-    r"\b(?:judi\s+online|situs\s+judi|slot\s+(?:online|gacor)|"
-    r"mesin\s+slot|slot\s+gacor|togel\s+online|situs\s+togel|"
-    r"casino\s+online|kasino\s+online|betting\s+online|"
-    r"taruhan\s+online|poker\s+online|maxwin)\b", re.I
+# Strict topic exclusion: promotional and educational references are both rejected.
+# Generic "slot" alone is excluded from this list because it has unrelated uses.
+RESTRICTED_TOPIC_RE = re.compile(
+    r"\b(?:judi|judol|berjudi|penjudi|perjudian|togel|lotere|lottery|"
+    r"gambling|casino|kasino|poker|roulette|blackjack|sportsbook|"
+    r"betting|taruhan|wager(?:ing)?)\b", re.I
 )
-COMMERCIAL_RE = re.compile(
-    r"\b(?:daftar\s+(?:sekarang|akun)|register\s+now|login\s+sekarang|"
-    r"bonus\s+deposit|deposit|withdraw|link\s+alternatif|"
-    r"klaim\s+bonus|claim\s+bonus|main\s+sekarang|play\s+now|"
-    r"kode\s+promo|situs\s+resmi)\b", re.I
+RESTRICTED_COMPOUND_RE = re.compile(
+    r"\b(?:judi\s*online|slot\s*(?:online|gacor)|togel\s*online|"
+    r"situs\s*(?:judi|togel|slot)|casino\s*online|kasino\s*online|"
+    r"poker\s*online|betting\s*online|taruhan\s*online)\b", re.I
 )
+RESTRICTED_COMPACT_TERMS = (
+    "judionline", "slotonline", "slotgacor", "togelonline",
+    "situsjudi", "situstogel", "situsslot", "casinoonline",
+    "kasinoonline", "pokeronline", "bettingonline", "taruhanonline",
+)
+ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u2060\ufeff]")
 SEO_RE = re.compile(
     r"\b(?:keyword|meta\s+description|artikel\s+terbaru|"
     r"baca\s+juga|klik\s+di\s+sini|search\s+engine)\b", re.I
@@ -45,8 +48,18 @@ WORD_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
 
 def normalize(text):
-    text = unicodedata.normalize("NFC", str(text or ""))
+    text = unicodedata.normalize("NFKC", str(text or ""))
+    text = ZERO_WIDTH_RE.sub("", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def contains_restricted_content(text):
+    """Block every mention of the prohibited wagering topic, regardless of intent."""
+    normalized = normalize(text).casefold()
+    if RESTRICTED_TOPIC_RE.search(normalized) or RESTRICTED_COMPOUND_RE.search(normalized):
+        return True
+    compact = re.sub(r"[^a-z0-9]+", "", normalized)
+    return any(term in compact for term in RESTRICTED_COMPACT_TERMS)
 
 
 def inspect_row(record, min_chars=120, min_words=20):
@@ -77,8 +90,8 @@ def inspect_row(record, min_chars=120, min_words=20):
     has_contextual_phone = bool(PHONE_RE.search(text) and CONTACT_CONTEXT_RE.search(text))
     if has_email or has_contextual_phone:
         reasons.append("possible_personal_contact")
-    if GAMBLING_RE.search(text) and COMMERCIAL_RE.search(text):
-        reasons.append("likely_gambling_promotion")
+    if contains_restricted_content(text):
+        reasons.append("restricted_topic_content")
     if SEO_RE.search(text):
         reasons.append("possible_seo_or_keyword_spam")
     if WIKI_ARTIFACT_RE.search(text):
