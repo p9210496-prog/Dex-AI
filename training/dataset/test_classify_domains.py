@@ -22,8 +22,8 @@ class DomainClassificationTests(unittest.TestCase):
             good = {"text": "Sejarah pendidikan dan budaya masyarakat berkembang dengan beragam tradisi."}
             flagged = {"text": "An ordinary record marked for policy quarantine."}
             source.write_text(
-                json.dumps(good, ensure_ascii=False) + "\\n" +
-                json.dumps(flagged, ensure_ascii=False) + "\\n",
+                json.dumps(good, ensure_ascii=False) + "\n" +
+                json.dumps(flagged, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
             with unittest.mock.patch(
