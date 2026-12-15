@@ -3,6 +3,7 @@ name: DEX AI Tier 1 live dataset preflight
 on:
   push:
     paths:
+      - "training/dataset/**"
       - ".github/workflows/tier1-live-preflight.yml"
   workflow_dispatch:
 
@@ -22,7 +23,7 @@ jobs:
           python-version: "3.11"
       - name: Install bounded dataset dependencies
         run: python -m pip install -r training/dataset/requirements.txt
-      - name: Run final live sample with JSON-safe provenance metadata
+      - name: Run bounded live sample against current Tier 1 allowlist
         run: |
           python training/dataset/tier1_import.py \
             --config training/dataset/sources.tier1.json \
