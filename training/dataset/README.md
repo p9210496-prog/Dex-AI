@@ -1,25 +1,34 @@
 # DEX AI dataset pipeline
 
-This pipeline prepares candidate training data for the DEX AI model. It does not download pretrained model weights and does not train the model.
+This pipeline creates **candidate** data for the DEX AI base model and later instruction tuning. It does not download pretrained model weights and does not train a model.
 
-## Current language scope
+## Language and task scope
 
-The current scope is **Indonesian (`id`) and English (`en`) only**. Do not run a 10-language or 50-language target in this stage. Other languages are deferred unless the project owner explicitly changes the scope.
+The initial base-model scope is **Indonesian (id) and English (en)**. Regional languages and other languages are out of this initial scope.
 
-## Recommended Colab workflow
+Keep the training tasks separate:
 
-Use `DEX_AI_Dataset_Smoke_Test.ipynb`. The notebook now runs the Tier 1 two-language pipeline:
+- **Base pretraining:** general, high-quality text in Indonesian and English.
+- **Instruction fine-tuning:** prompt/response and conversation datasets, such as Aya, Aya Collection, OASST2, and eligible Dolly rows.
+- **Evaluation:** held-out material used for measuring performance; do not mix evaluation examples into training.
 
-1. Pulls the latest `main` branch.
-2. Installs `training/dataset/requirements.txt`.
-3. Runs all dataset regression tests.
-4. Runs `tier1_import.py` with `sources.tier1.json`.
-5. Validates the output language, source URL, license/revision metadata, privacy field exclusion, and pending rights-review status.
-6. Packages the candidate, quarantine, and summary files into a ZIP.
+Aya Collection is configured as two instruction-tuning subsets under the declared Apache 2.0 dataset-card terms. It is not a substitute for broad base-pretraining text. Always preserve subset and original record metadata.
 
-The notebook is a bounded preflight, not the final corpus and not training approval. It should be run from top to bottom in a fresh Colab runtime.
+## Active source inventory
 
-## Run from a terminal
+See `sources.tier1.json` for the live allowlist and `SOURCE_LICENSE_REVIEW.md` for the license/use review. The currently active sources are:
+
+- FineWiki Indonesian and English (CC BY-SA/GFDL; attribution and ShareAlike duties require handling).
+- Wikimedia Filtered (item-level license and source URL required).
+- PleIAs Common Corpus (per-document license and identifier required).
+- Aya Dataset (Apache 2.0; instruction data).
+- OpenAssistant OASST2 (Apache 2.0; reviewed conversation trees).
+- Databricks Dolly 15k (CC BY-SA 3.0; rows with non-empty context are held because the copied context lacks adequate source attribution).
+- Aya Collection Indonesian and English subsets (Apache 2.0; instruction data).
+
+Other researched sources remain deferred or evaluation-only until a suitable adapter and review are in place. Sources derived from web crawls remain subject to item-level rights requirements. Never weaken the license gate just to increase row counts.
+
+## Candidate preflight
 
 From the repository root:
 
@@ -35,43 +44,26 @@ python training/dataset/tier1_import.py \
   --min-words 20
 ```
 
-## Active Tier 1 sources
+The importer writes pretraining candidates, chat candidates, quarantine rows, and a summary. All rows begin with `rights_review_status=pending` and `manual_rights_review_required=true`. A successful import is not legal clearance or a training approval.
 
-The active allowlist is `sources.tier1.json`:
+## Content exclusion
 
-- FineWiki Indonesian and English: pretraining candidates; the dataset card declares CC BY-SA 4.0 and GFDL.
-- Wikimedia Filtered: Indonesian/English main-namespace text with item-level license and source URL metadata.
-- PleIAs Common Corpus: Indonesian/English rows with per-document license and identifier.
-- Aya Dataset: Indonesian/English prompt/answer examples.
-- Aya Collection language split: separate Indonesian (`indonesian`) and English (`english`) instruction examples under Apache 2.0; kept for instruction fine-tuning, with per-row source metadata preserved.
-- OpenAssistant OASST2: reviewed conversation messages reconstructed through parent links.
-- Databricks Dolly 15k: English instructions; rows with non-empty context remain held because upstream context attribution is not available in the row schema.
+The shared filter is applied during general-text screening, pretraining and chat imports, domain classification, corpus construction, and preflight validation. It quarantines the prohibited wagering subject regardless of whether the text is promotional, neutral, or educational. It handles Unicode normalization, zero-width characters, and common spacing/punctuation obfuscation. Generic timetable/booking uses of the word "slot" are not blocked by themselves.
 
-The config deliberately defers sources whose availability or item-level rights/provenance are insufficient. Do not silently substitute a different dataset.
+Regression tests construct prohibited markers at runtime rather than checking literal sample text into the repository. A test scans test files and training notebooks to verify those literal examples are absent. This is a strong exclusion measure, not a guarantee against every indirect reference or unknown euphemism. Human sample review remains required.
 
-## Output files
+## From candidates to an approved corpus
 
-The importer writes:
+Never use the preflight JSONL directly as training data.
 
-- `pretrain_tier1_candidates.jsonl`
-- `chat_tier1_candidates.jsonl`
-- `tier1_quarantine.jsonl`
-- `tier1_import_summary.json`
+1. Manually review the actual source items and licensing obligations (including attribution, NOTICE, ShareAlike, upstream rights, privacy, quality, deduplication, and contamination).
+2. Produce a reviewed JSONL where every record has `rights_review_status=approved`, `manual_rights_review_required=false`, its original `source_record_id`, exact `dataset_revision`, source URL, and license metadata.
+3. Produce a human-reviewed approval manifest. It must list each allowed `source_id`, exact dataset revision, reviewer, review date, and approved rights status.
+4. Build the corpus using `training/build_corpus.py`. The builder fails closed and removes stale output corpora before validation, so a failed rebuild cannot leave old corpus files appearing current.
+5. Train the SentencePiece tokenizer and model using the instructions in `training/README.md`.
 
-Every candidate must preserve its source URL, dataset revision, license basis, and review status. All rows start with `rights_review_status=pending` and `manual_rights_review_required=true`.
+## Disabled legacy paths
 
-## Mandatory checks before training
+`prepare.py` and `validate_core.py` are intentionally disabled because their former direct-download paths did not enforce the current approval manifest and strict review pipeline. Use only the Tier 1 importer plus the approval-gated corpus builder.
 
-A successful preflight means only that the bounded importer completed and its output passed structural checks. It does **not** establish legal clearance or dataset quality. Before training, review:
-
-- Exact license terms, attribution and share-alike obligations, including upstream work-level rights.
-- Source provenance and revision traceability.
-- Indonesian/English correctness, quality, duplicates, spam, templates and contamination.
-- Privacy and safety issues.
-- Strict blocked-topic exclusion: all matches are quarantined; the tests and notebooks must not contain literal examples of the blocked subject.
-
-Keep `training_approved: false` until these reviews are complete. Do not start training from the preflight sample.
-
-## Legacy v4 files
-
-`smoke_test_v4.py` and `test_smoke_test_v4.py` are retained as historical regression material for the former 10-language experiment. They are **not** the current Colab workflow or the current language target. The current notebook uses `tier1_import.py` and `sources.tier1.json`.
+The former 10-language v4 scripts are retained only as historical regression code. They are not the current supported language scope.
