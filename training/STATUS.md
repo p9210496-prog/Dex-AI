@@ -43,16 +43,16 @@ Last verified: 2026-12-15
 - The shared rule quarantines the prohibited wagering topic regardless of promotional or educational wording; common Unicode, zero-width, spacing, and punctuation obfuscations are covered.
 - Domain classification writes rejected records to `restricted_topic_quarantine.jsonl`, never to the candidate output.
 - Test suites now use policy mocks rather than creating blocked-topic sample text at runtime.
-- A separate source audit scanned 11 test files/notebooks and found **0 literal matches** for the banned topic terms at the time of the audit.
+- A separate final source audit scanned 11 test files/notebooks and found **0 literal matches** for the banned topic terms. Unit tests use policy mocks rather than generating prohibited sample text.
 - These controls cannot guarantee detection of every euphemism or indirect reference; human sample review remains required.
 
 ## Verified automated checks
 
 - Dataset regression: **83 tests passed**, run [49493742630](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742630).
-- Training pipeline: **16 tests passed**, including exact per-source license approval, revision mismatch, manifest/corpus tampering, fail-closed behavior, model forward/backward, generation, and balanced bilingual sampling. Run [49493434565](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493434565).
-- Backend tests and frontend production build both passed in run [49491992182](https://github.com/p9210496-prog/Dex-AI/actions/runs/49491992182).
+- Training pipeline: **16 tests passed**, including exact per-source license approval, revision mismatch, duplicate source rejection, manifest/corpus tampering, fail-closed behavior, model forward/backward, generation, and balanced bilingual sampling. Latest successful run [49493992576](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493992576).
+- Backend tests and frontend production build both passed after the Safe Search request change in run [49494248919](https://github.com/p9210496-prog/Dex-AI/actions/runs/49494248919).
 - Latest completed strict live preflight: run [49492592254](https://github.com/p9210496-prog/Dex-AI/actions/runs/49492592254). All 9 active sources completed. It produced 105 structurally validated candidates (35 Indonesian, 70 English). A further 105 Common Corpus rows were quarantined for the blocked topic. The run kept `training_approved=false`.
-- Follow-up checks after the latest test-fixture wording cleanup were running at last inspection: training run [49493742592](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742592) and live preflight [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). Do not describe them as completed until their results are inspected.
+- Follow-up live preflight after the test-fixture wording cleanup was still running at the latest inspection: [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). The last completed strict preflight remains [49492592254](https://github.com/p9210496-prog/Dex-AI/actions/runs/49492592254).
 
 ## Model and training readiness
 
