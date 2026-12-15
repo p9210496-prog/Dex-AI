@@ -34,6 +34,8 @@ class Tier1ConfigTests(unittest.TestCase):
         items = {x["source_id"]: x for x in self.data["active_sources"]}
         self.assertEqual(items["wikimedia_filtered_id_en"]["license_path"], "metadata.license")
         self.assertEqual(items["wikimedia_filtered_id_en"]["source_url_path"], "metadata.url")
+        self.assertEqual(items["wikimedia_filtered_id_en"]["filter_path"], "metadata.namespace")
+        self.assertEqual(items["wikimedia_filtered_id_en"]["allowed_values"], ["0"])
         self.assertEqual(items["common_corpus_id_en"]["license_column"], "license")
         self.assertEqual(items["common_corpus_id_en"]["source_url_column"], "identifier")
 
