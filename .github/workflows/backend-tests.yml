@@ -26,4 +26,4 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt pytest pytest-asyncio
       - name: Run backend tests
-        run: pytest -q backend/tests
+        run: cd backend && pytest -q tests
