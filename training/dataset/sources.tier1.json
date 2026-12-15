@@ -23,23 +23,6 @@
       "verify_language": true
     },
     {
-      "source_id": "wikisource_id",
-      "dataset": "wikimedia/wikisource",
-      "config": "20231201.id",
-      "split": "train",
-      "task": "pretrain",
-      "language": "id",
-      "text_column": "text",
-      "source_url_column": "url",
-      "rights_basis": "dataset_card",
-      "licenses": [
-        "CC BY-SA 3.0",
-        "GFDL"
-      ],
-      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource",
-      "verify_language": true
-    },
-    {
       "source_id": "finewiki_en",
       "dataset": "HuggingFaceFW/finewiki",
       "config": "en",
@@ -54,23 +37,6 @@
         "GFDL"
       ],
       "dataset_card_url": "https://huggingface.co/datasets/HuggingFaceFW/finewiki",
-      "verify_language": true
-    },
-    {
-      "source_id": "wikisource_en",
-      "dataset": "wikimedia/wikisource",
-      "config": "20231201.en",
-      "split": "train",
-      "task": "pretrain",
-      "language": "en",
-      "text_column": "text",
-      "source_url_column": "url",
-      "rights_basis": "dataset_card",
-      "licenses": [
-        "CC BY-SA 3.0",
-        "GFDL"
-      ],
-      "dataset_card_url": "https://huggingface.co/datasets/wikimedia/wikisource",
       "verify_language": true
     },
     {
@@ -214,6 +180,20 @@
       "url": "https://dumps.wikimedia.org/idwiki/",
       "status": "deferred_raw_xml_importer",
       "reason": "Official raw dump; requires separate XML dump parser, timestamped snapshot selection, and per-page provenance handling."
+    },
+    {
+      "source_id": "wikisource_id",
+      "dataset": "wikimedia/wikisource",
+      "config": "20231201.id",
+      "status": "hold_missing_work_level_rights",
+      "reason": "The published row schema has only id, url, title and text; it does not provide per-work license/status. The bounded sample includes poems and song lyrics. Dataset-level CC BY-SA/GFDL declarations do not verify the copyright status of every underlying work. Keep out of commercial training until each work has a verified compatible license or public-domain basis."
+    },
+    {
+      "source_id": "wikisource_en",
+      "dataset": "wikimedia/wikisource",
+      "config": "20231201.en",
+      "status": "hold_missing_work_level_rights",
+      "reason": "The published row schema has only id, url, title and text; it does not provide per-work license/status. The bounded sample includes poems and song lyrics. Dataset-level CC BY-SA/GFDL declarations do not verify the copyright status of every underlying work. Keep out of commercial training until each work has a verified compatible license or public-domain basis."
     }
   ],
   "training_approved": false
