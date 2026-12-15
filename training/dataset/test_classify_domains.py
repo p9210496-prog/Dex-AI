@@ -1,5 +1,8 @@
 import unittest
-from classify_domains import classify, is_encyclopedia_reference
+import json
+import tempfile
+from pathlib import Path
+from classify_domains import classify, classify_file, is_encyclopedia_reference
 
 
 class DomainClassificationTests(unittest.TestCase):
@@ -9,6 +12,26 @@ class DomainClassificationTests(unittest.TestCase):
     def test_blocked_topic_is_classified_as_restricted(self):
         blocked = "".join(chr(n) for n in (106, 117, 100, 105))
         self.assertEqual(classify("Materi bertopik " + blocked + "."), "restricted_content")
+
+    def test_blocked_rows_are_separated_from_candidate_output(self):
+        blocked = "".join(chr(n) for n in (116, 111, 103, 101, 108))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "input.jsonl"
+            good = {"text": "Sejarah pendidikan dan budaya masyarakat berkembang dengan beragam tradisi."}
+            bad = {"text": "Materi bertopik " + blocked + " tidak boleh digunakan."}
+            source.write_text(
+                json.dumps(good, ensure_ascii=False) + "\\n" +
+                json.dumps(bad, ensure_ascii=False) + "\\n",
+                encoding="utf-8",
+            )
+            summary = classify_file(source, root / "out")
+            candidates = (root / "out" / "categorized_candidates.jsonl").read_text(encoding="utf-8").splitlines()
+            quarantine = (root / "out" / "restricted_topic_quarantine.jsonl").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(candidates), 1)
+            self.assertEqual(len(quarantine), 1)
+            self.assertEqual(json.loads(quarantine[0])["domain_status"], "quarantine")
+            self.assertFalse(summary["training_approved"])
 
     def test_biography(self):
         self.assertEqual(classify("Warren Gamaliel Harding adalah seorang politisi Amerika dan Presiden Amerika Serikat yang ke-29."), "encyclopedia_reference")
