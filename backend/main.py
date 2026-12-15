@@ -1,8 +1,17 @@
+"""FastAPI gateway for DEX AI.
+
+The current API exposes health/capability status and optional web search.
+It deliberately returns 503 for ordinary chat until the independently trained
+DEX model is actually connected; it never pretends a placeholder is an answer.
+"""
+from __future__ import annotations
+
+import os
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 try:
     from .web_search import get_web_search_status, search_web
@@ -10,14 +19,24 @@ except ImportError:  # Supports running with backend/ as the working directory.
     from web_search import get_web_search_status, search_web
 
 
-app = FastAPI(title="DEX AI API", version="0.2.0")
+app = FastAPI(title="DEX AI API", version="0.3.0")
+
+
+def _allowed_origins() -> list[str]:
+    raw = os.getenv("DEX_CORS_ORIGINS", "http://localhost:3000")
+    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+    # A wildcard is intentionally not accepted; configure concrete frontend origins.
+    if "*" in origins:
+        raise RuntimeError("DEX_CORS_ORIGINS must list explicit origins; wildcard is not allowed.")
+    return origins or ["http://localhost:3000"]
+
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins(),
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -26,13 +45,30 @@ class ChatRequest(BaseModel):
     web_search: bool = False
     language: Literal["id", "en"] = "id"
 
+    @field_validator("message")
+    @classmethod
+    def strip_and_validate_message(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("message must contain non-whitespace characters")
+        return cleaned
+
+
+def _model_status() -> dict[str, object]:
+    # Switch this only after a tested DEX checkpoint and runtime are loaded.
+    return {
+        "configured": False,
+        "state": "not_connected",
+        "initialization": "random_weights_training_in_progress",
+    }
+
 
 @app.get("/")
 async def root():
     return {
         "name": "DEX AI API",
         "status": "running",
-        "model_configured": False,
+        "model": _model_status(),
         "web_search": get_web_search_status(),
     }
 
@@ -42,6 +78,30 @@ async def health():
     return {"status": "ok"}
 
 
+@app.get("/capabilities")
+async def capabilities():
+    web = get_web_search_status()
+    return {
+        "languages": ["id", "en"],
+        "model": _model_status(),
+        "capabilities": {
+            "general_chat": False,
+            "web_search": web["enabled"],
+            "web_source_links": True,
+            "ai_web_synthesis": False,
+            "conversation_memory": False,
+            "file_analysis": False,
+            "image_generation": False,
+            "voice": False,
+        },
+        "web_search": web,
+        "message": (
+            "DEX base model belum terhubung. Web search dapat mengembalikan sumber, "
+            "tetapi belum menghasilkan jawaban sintetis dari model DEX."
+        ),
+    }
+
+
 @app.get("/web/status")
 async def web_status():
     return get_web_search_status()
@@ -49,27 +109,25 @@ async def web_status():
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
-    if request.web_search:
-        search = await search_web(request.message, limit=5, language=request.language)
-        if search["available"]:
-            provider = search["provider"]
-            count = len(search["results"])
-            return {
-                "reply": (
-                    f"Aku menemukan {count} hasil dari web menggunakan {provider}. "
-                    "Model AI DEX belum diaktifkan, jadi untuk sekarang aku menampilkan "
-                    "judul dan cuplikan sumber, belum membuat rangkuman AI."
+    if not request.web_search:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "dex_model_not_connected",
+                "message": (
+                    "Model inti DEX belum tersedia. Aktifkan pencarian web untuk "
+                    "mengambil sumber, atau tunggu hingga checkpoint model teruji."
                 ),
-                "model_configured": False,
-                "web_search_enabled": True,
-                "search": search,
-            }
+            },
+        )
 
+    search = await search_web(request.message, limit=5, language=request.language)
+    if search["available"]:
         return {
             "reply": (
-                "Pencarian web belum berhasil karena semua penyedia pencarian sedang "
-                "tidak tersedia atau belum dikonfigurasi. Aku tidak akan mengarang "
-                "hasil pencarian."
+                f"DEX menemukan {len(search['results'])} sumber melalui "
+                f"{search['provider']}. Model inti DEX belum terhubung, jadi ini "
+                "adalah hasil pencarian dan cuplikan sumber, bukan rangkuman buatan AI."
             ),
             "model_configured": False,
             "web_search_enabled": True,
@@ -78,9 +136,10 @@ async def chat(request: ChatRequest):
 
     return {
         "reply": (
-            "DEX AI backend sudah menerima pesan. Model AI belum dihubungkan. "
-            "Aktifkan tombol Cari di web untuk mengambil sumber dari internet."
+            "Pencarian web belum berhasil karena seluruh penyedia tidak tersedia "
+            "atau belum dikonfigurasi. DEX tidak akan mengarang hasil."
         ),
         "model_configured": False,
-        "web_search_enabled": False,
+        "web_search_enabled": True,
+        "search": search,
     }
