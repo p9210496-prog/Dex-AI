@@ -43,6 +43,8 @@ def _env_enabled(name: str, default: bool = True) -> bool:
 def _safe_reason(status_code: int | None = None) -> str:
     if status_code in {402, 429}:
         return "quota_or_rate_limit"
+    if status_code in {408, 504}:
+        return "provider_timeout"
     if status_code in {401, 403}:
         return "authentication_or_permission_error"
     if status_code is not None and status_code >= 500:
@@ -65,7 +67,14 @@ def _normalize_results(items: Any, provider: str, limit: int) -> list[dict[str, 
 
         url = str(item.get("url") or item.get("href") or item.get("link") or "").strip()
         parsed = urlparse(url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc or url in seen_urls:
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or len(url) > 2048
+            or url in seen_urls
+        ):
             continue
 
         title = str(item.get("title") or item.get("name") or "Sumber web").strip()
@@ -118,6 +127,7 @@ async def _search_firecrawl(query: str, limit: int, language: str) -> list[dict[
                 headers={
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
                 },
                 json=payload,
             )
