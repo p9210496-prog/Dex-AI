@@ -7,7 +7,8 @@ from unittest.mock import patch
 from quality_filter import inspect_row
 from tier1_import import (
     build_pretrain_record, build_oasst_context, get_path, language_from_row,
-    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters, _source_metadata, _json_safe, run
+    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters,
+    source_target_languages, language_quota_met, _source_metadata, _json_safe, run
 )
 
 
@@ -97,6 +98,84 @@ class Tier1ImportTests(unittest.TestCase):
 
     def test_fingerprint_is_deterministic(self):
         self.assertEqual(_fingerprint("Halo dunia"),_fingerprint("halo   dunia"))
+
+    def test_source_language_targets_follow_config(self):
+        self.assertEqual(source_target_languages({"language":"id"}),("id",))
+        self.assertEqual(
+            source_target_languages({"language_values":{"en":["eng"],"id":["ind"]}}),
+            ("en","id"),
+        )
+        self.assertEqual(
+            source_target_languages({"language_strategy":"detect_id_en"}),
+            ("id","en"),
+        )
+        self.assertTrue(language_quota_met({"id":2,"en":2},("id","en"),2))
+        self.assertFalse(language_quota_met({"id":2,"en":1},("id","en"),2))
+
+    def test_mixed_chat_qa_sampling_fills_each_language_quota(self):
+        source = {
+            "source_id":"mixed-qa","dataset":"test/mixed-qa","task":"chat_qa",
+            "language_column":"lang","language_values":{"id":["id"],"en":["en"]},
+            "input_column":"prompt","output_column":"answer",
+            "rights_basis":"dataset_card","licenses":["Apache 2.0"],
+            "source_url":"https://example.org/mixed-qa"
+        }
+        def row(lang, n):
+            label = "English" if lang == "en" else "Bahasa Indonesia"
+            prompt = f"Explain subject {n} in a careful and detailed way"
+            answer = (
+                f"This is a sufficiently long {label} response number {n} "
+                "with distinct words and a complete explanation for testing."
+            )
+            return {"lang":lang,"prompt":prompt,"answer":answer}
+        rows = [row("en",1),row("en",2),row("en",3),row("id",1),row("id",2)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "config.json"
+            config_path.write_text(json.dumps({
+                "active_sources":[source],"deferred_sources":[],"training_approved":False
+            }),encoding="utf-8")
+            with patch("tier1_import._load_stream", return_value=(iter(rows),"test-revision")), \
+                 patch("tier1_import._make_detector", return_value=None):
+                report = run(
+                    config_path,root/"out",limit_per_source=1,
+                    max_scan_per_source=20,min_chars=1,min_words=1
+                )
+            self.assertEqual(report["candidate_rows_by_language"],{"en":1,"id":1})
+            self.assertEqual(report["source_reports"][0]["accepted_candidates_by_language"],{"en":1,"id":1})
+            self.assertTrue(report["source_reports"][0]["quota_met"])
+            self.assertEqual(report["source_reports"][0]["scanned"],4)
+
+    def test_mixed_chat_tree_sampling_fills_each_language_quota(self):
+        source = {
+            "source_id":"mixed-tree","dataset":"test/mixed-tree","task":"chat_tree",
+            "language_column":"lang","text_column":"text","role_column":"role",
+            "parent_id_column":"parent_id","message_id_column":"message_id",
+            "deleted_column":"deleted","rights_basis":"dataset_card",
+            "licenses":["Apache 2.0"],"source_url":"https://example.org/mixed-tree",
+            "language_values":{"id":["id"],"en":["en"]}
+        }
+        rows = [
+            {"message_id":"eu1","parent_id":None,"role":"prompter","lang":"en","text":"Please explain this topic","deleted":False},
+            {"message_id":"ea1","parent_id":"eu1","role":"assistant","lang":"en","text":"Here is a sufficiently detailed English answer with several distinct words.","deleted":False},
+            {"message_id":"iu1","parent_id":None,"role":"prompter","lang":"id","text":"Tolong jelaskan topik ini","deleted":False},
+            {"message_id":"ia1","parent_id":"iu1","role":"assistant","lang":"id","text":"Berikut penjelasan bahasa Indonesia yang cukup rinci dengan beberapa kata berbeda.","deleted":False}
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "config.json"
+            config_path.write_text(json.dumps({
+                "active_sources":[source],"deferred_sources":[],"training_approved":False
+            }),encoding="utf-8")
+            with patch("tier1_import._load_stream", return_value=(iter(rows),"test-revision")), \
+                 patch("tier1_import._make_detector", return_value=None):
+                report = run(
+                    config_path,root/"out",limit_per_source=1,
+                    max_scan_per_source=20,min_chars=1,min_words=1
+                )
+            self.assertEqual(report["candidate_rows_by_language"],{"en":1,"id":1})
+            self.assertTrue(report["source_reports"][0]["quota_met"])
+            self.assertEqual(report["source_reports"][0]["scanned"],4)
 
 
     def test_quality_gate_accepts_plain_text_and_mapping(self):
