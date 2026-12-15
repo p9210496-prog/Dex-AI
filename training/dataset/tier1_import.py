@@ -356,7 +356,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                                 "record_shape": type(row).__name__,
                                 "record_preview": str(row)[:500],
                                 "reasons": ["row_not_mapping"],
-                            }, ensure_ascii=False) + "\\n")
+                            }, ensure_ascii=False) + "\n")
                             continue
                         if row.get(source.get("deleted_column", "deleted")):
                             continue
@@ -420,7 +420,7 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                                 "record_shape": type(row).__name__,
                                 "record_preview": str(row)[:500],
                                 "reasons": ["row_not_mapping"],
-                            }, ensure_ascii=False) + "\\n")
+                            }, ensure_ascii=False) + "\n")
                             continue
                         if not matches_source_filters(row, source):
                             rejected[source.get("filter_reason", "source_filter_excluded")] += 1
