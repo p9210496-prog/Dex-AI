@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import hashlib
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +22,14 @@ from quality_filter import inspect_row
 
 
 LANGUAGES = {"id", "en"}
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def load_manifest(path: Path) -> dict:
@@ -84,16 +93,17 @@ def validate_record(row: dict, approved_sources: dict, policy: str = "sharealike
 
 
 def build(input_path: Path, manifest_path: Path, output_dir: Path) -> dict:
-    manifest = load_manifest(manifest_path)
-    approved_sources = manifest["_approved_sources"]
-    policy = str(manifest.get("rights_policy") or "sharealike")
     output_dir.mkdir(parents=True, exist_ok=True)
-    # Remove stale corpus products before validating new approvals, so a failed
-    # rebuild cannot leave yesterday's approved corpus looking current.
+    # Remove stale corpus products before even reading the new manifest, so a
+    # failed or unapproved rebuild cannot leave yesterday's corpus in place.
     for stale_name in ("corpus.txt", "corpus_id.txt", "corpus_en.txt"):
         stale_path = output_dir / stale_name
         if stale_path.exists():
             stale_path.unlink()
+
+    manifest = load_manifest(manifest_path)
+    approved_sources = manifest["_approved_sources"]
+    policy = str(manifest.get("rights_policy") or "sharealike")
 
     accepted = {"id": [], "en": []}
     failures = Counter()
@@ -133,6 +143,7 @@ def build(input_path: Path, manifest_path: Path, output_dir: Path) -> dict:
         "rejected_by_reason": dict(failures),
         "reviewer": manifest["reviewer"],
         "reviewed_at": manifest["reviewed_at"],
+        "approval_manifest_sha256": file_sha256(manifest_path),
         "rights_policy": policy,
         "training_approved": False,
         "corpus_written": False,
@@ -161,6 +172,12 @@ def build(input_path: Path, manifest_path: Path, output_dir: Path) -> dict:
         combined.extend(accepted[language])
     (output_dir / "corpus.txt").write_text("\n\n".join(combined) + "\n", encoding="utf-8")
     summary["corpus_written"] = True
+    summary["training_approved"] = True
+    summary["corpus_sha256"] = {
+        "corpus.txt": file_sha256(output_dir / "corpus.txt"),
+        "corpus_id.txt": file_sha256(output_dir / "corpus_id.txt"),
+        "corpus_en.txt": file_sha256(output_dir / "corpus_en.txt"),
+    }
     (output_dir / "corpus_build_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
