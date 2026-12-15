@@ -377,12 +377,12 @@ class Tier1ImportTests(unittest.TestCase):
             config_path.write_text(json.dumps({
                 "active_sources":[source],"deferred_sources":[],"training_approved":False
             }), encoding="utf-8")
-            with patch("tier1_import._load_stream", return_value=(iter(rows),"test-revision")), \\
-                 patch("tier1_import._make_detector", return_value=None):
-                report = run(
-                    config_path, root / "out", limit_per_source=2,
-                    max_scan_per_source=1, min_chars=1, min_words=1
-                )
+            with patch("tier1_import._load_stream", return_value=(iter(rows),"test-revision")):
+                with patch("tier1_import._make_detector", return_value=None):
+                    report = run(
+                        config_path, root / "out", limit_per_source=2,
+                        max_scan_per_source=1, min_chars=1, min_words=1
+                    )
         self.assertEqual(report["source_reports"][0]["scanned"], 1)
         self.assertEqual(report["source_reports"][0]["accepted_candidates"], 1)
         self.assertEqual(report["candidate_rows_by_source"], {"bounded-scan":1})
