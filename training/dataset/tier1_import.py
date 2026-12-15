@@ -183,6 +183,31 @@ def matches_source_filters(row, source):
     return str(value) in {str(item) for item in allowed_values}
 
 
+def source_target_languages(source):
+    """Return languages that this source can contribute, using its config."""
+    fixed_language = source.get("language")
+    if fixed_language in LANG_CODES:
+        return (fixed_language,)
+    configured_values = source.get("language_values")
+    if isinstance(configured_values, Mapping):
+        configured = tuple(sorted(set(configured_values).intersection(LANG_CODES)))
+        if configured:
+            return configured
+    if source.get("language_strategy") == "detect_id_en":
+        return ("id", "en")
+    if source.get("language_column"):
+        return ("id", "en")
+    return ("id", "en")
+
+
+def language_quota_met(accepted_by_language, target_languages, limit_per_language):
+    """True only when every language available from this source reached its quota."""
+    return bool(target_languages) and all(
+        accepted_by_language[language] >= limit_per_language
+        for language in target_languages
+    )
+
+
 def build_oasst_context(message_map, parent_id, expected_language):
     """Rebuild the complete parent chain, oldest first, for a multi-turn prompt."""
     chain = []
@@ -339,6 +364,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
         for source in config["active_sources"]:
             scanned = accepted = 0
             rejected = Counter()
+            accepted_by_language = Counter()
+            target_languages = source_target_languages(source)
             try:
                 ds, revision = _load_stream(source)
                 source = {**source, "_resolved_revision": revision}
@@ -365,6 +392,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         lang_raw = str(row.get(source["language_column"]) or "").casefold()
                         language = "id" if lang_raw == "id" else "en" if lang_raw == "en" else None
                         if language is None:
+                            continue
+                        if accepted_by_language[language] >= limit_per_source:
                             continue
                         role = row.get(source["role_column"])
                         message_id = row.get(source["message_id_column"])
@@ -404,9 +433,10 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             seen.add(fp)
                             chat.write(json.dumps(rec,ensure_ascii=False)+"\n")
                             accepted += 1
+                            accepted_by_language[lang] += 1
                             language_counts[lang] += 1
                         message_map[message_id] = row
-                        if accepted >= limit_per_source:
+                        if language_quota_met(accepted_by_language, target_languages, limit_per_source):
                             break
                 else:
                     for row in ds:
@@ -455,6 +485,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             rejected["unsupported_task"] += 1
                             break
 
+                        if language in target_languages and accepted_by_language[language] >= limit_per_source:
+                            continue
                         _, quality_reasons = inspect_row(text_value, min_chars, min_words)
                         reasons = sorted(set(reasons + quality_reasons))
                         if _is_gambling_promo(text_value):
@@ -470,8 +502,9 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             target = pretrain if task == "pretrain" else chat
                             target.write(json.dumps(rec,ensure_ascii=False)+"\n")
                             accepted += 1
+                            accepted_by_language[language] += 1
                             language_counts[language] += 1
-                        if accepted >= limit_per_source:
+                        if language_quota_met(accepted_by_language, target_languages, limit_per_source):
                             break
                 counts[source["source_id"]] += accepted
                 quarantined.update(rejected)
@@ -479,6 +512,10 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                     "source_id":source["source_id"],"dataset":source["dataset"],
                     "config":source.get("config") or "default","task":source["task"],
                     "scanned":scanned,"accepted_candidates":accepted,
+                    "accepted_candidates_by_language":dict(accepted_by_language),
+                    "target_languages":list(target_languages),
+                    "per_language_quota":limit_per_source,
+                    "quota_met":language_quota_met(accepted_by_language, target_languages, limit_per_source),
                     "revision":revision,
                     "quarantined_by_reason":dict(rejected),"status":"completed"
                 })
