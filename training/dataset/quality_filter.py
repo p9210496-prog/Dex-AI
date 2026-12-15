@@ -30,6 +30,9 @@ RESTRICTED_COMPOUND_RE = re.compile(
     r"poker\s*online|betting\s*online|taruhan\s*online)\b", re.I
 )
 RESTRICTED_COMPACT_TERMS = (
+    "judi", "judol", "perjudian", "togel", "lotere", "lottery",
+    "gambling", "casino", "kasino", "poker", "roulette", "blackjack",
+    "sportsbook", "betting", "taruhan", "wagering", "maxwin", "jackpot",
     "judionline", "slotonline", "slotgacor", "togelonline",
     "situsjudi", "situstogel", "situsslot", "casinoonline",
     "kasinoonline", "pokeronline", "bettingonline", "taruhanonline",
