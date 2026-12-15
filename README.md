@@ -62,7 +62,7 @@ The intended sequence is:
 4. Train the bilingual SentencePiece tokenizer with `training/train_tokenizer.py`.
 5. Run `training/train.py` to start a small experiment from random initialization.
 
-See [training/README.md](training/README.md), [dataset README](training/dataset/README.md), and [source license review](training/dataset/SOURCE_LICENSE_REVIEW.md).
+Start from the [approval manifest template](training/approval_manifest.example.json) and keep it pending until reviewed. See [training/README.md](training/README.md), [dataset README](training/dataset/README.md), and [source license review](training/dataset/SOURCE_LICENSE_REVIEW.md).
 
 ## Tests
 
