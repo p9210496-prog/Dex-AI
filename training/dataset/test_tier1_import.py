@@ -354,5 +354,39 @@ class Tier1ImportTests(unittest.TestCase):
         self.assertEqual(json.loads(json.dumps(record)),record)
 
 
+
+    def test_scan_limit_does_not_count_unprocessed_extra_row(self):
+        source = {
+            "source_id":"bounded-scan","dataset":"test/bounded-scan","task":"pretrain",
+            "language":"en","text_column":"text","source_url_column":"url",
+            "rights_basis":"dataset_card","licenses":["CC BY 4.0"],
+            "source_url":"https://example.org/bounded-scan"
+        }
+        valid_text = (
+            "This is a sufficiently detailed sample passage with enough distinct words "
+            "to pass the lightweight test quality gate without including URLs or contacts."
+        )
+        rows = [
+            {"text":valid_text,"url":"https://example.org/1"},
+            {"text":valid_text + " A second record must remain outside the scan limit.",
+             "url":"https://example.org/2"},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "config.json"
+            config_path.write_text(json.dumps({
+                "active_sources":[source],"deferred_sources":[],"training_approved":False
+            }), encoding="utf-8")
+            with patch("tier1_import._load_stream", return_value=(iter(rows),"test-revision")), \\
+                 patch("tier1_import._make_detector", return_value=None):
+                report = run(
+                    config_path, root / "out", limit_per_source=2,
+                    max_scan_per_source=1, min_chars=1, min_words=1
+                )
+        self.assertEqual(report["source_reports"][0]["scanned"], 1)
+        self.assertEqual(report["source_reports"][0]["accepted_candidates"], 1)
+        self.assertEqual(report["candidate_rows_by_source"], {"bounded-scan":1})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
