@@ -129,6 +129,11 @@ class ModelAndSamplingTests(unittest.TestCase):
         self.assertEqual(len(train), 900)
         self.assertEqual(len(validation), 100)
 
+    def test_token_split_rejects_too_small_validation_context(self):
+        tokens = torch.arange(1000)
+        with self.assertRaises(ValueError):
+            split_tokens(tokens, 0.1, block_size=128)
+
     def test_balanced_batch_has_both_languages(self):
         id_data = torch.arange(500, dtype=torch.long)
         en_data = torch.arange(600, dtype=torch.long)
