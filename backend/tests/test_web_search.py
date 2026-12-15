@@ -102,6 +102,18 @@ def test_normalizer_rejects_unsafe_duplicate_and_credential_urls():
     assert result[0]["url"].startswith("https://")
 
 
+def test_provider_payloads_match_documented_search_schemas():
+    firecrawl = web_search._firecrawl_payload("test query", 5, "id")
+    assert firecrawl == {
+        "query": "test query",
+        "limit": 5,
+        "sources": ["web"],
+        "country": "ID",
+    }
+    jina = web_search._jina_payload("test query")
+    assert jina == {"q": "test query", "options": "Default"}
+
+
 def test_normalizer_enforces_result_limit():
     rows = [{"url": f"https://example.com/{index}", "title": f"Result {index}"} for index in range(10)]
     assert len(web_search._normalize_results(rows, "test", 3)) == 3
