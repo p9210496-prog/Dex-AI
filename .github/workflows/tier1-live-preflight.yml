@@ -27,10 +27,10 @@ jobs:
           python training/dataset/tier1_import.py \
             --config training/dataset/sources.tier1.json \
             --out training/data/tier1_live_preflight \
-            --limit-per-source 2 \
-            --max-scan-per-source 5000 \
-            --min-chars 100 \
-            --min-words 15
+            --limit-per-source 10 \
+            --max-scan-per-source 20000 \
+            --min-chars 120 \
+            --min-words 20
       - name: Fail if any active source raised an importer error
         run: |
           python - <<'PY'
