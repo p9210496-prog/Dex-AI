@@ -130,6 +130,14 @@ def test_health_and_capabilities_are_explicit():
     assert caps["capabilities"]["web_search"] is True
 
 
+def test_model_status_does_not_claim_training_before_a_run():
+    with TestClient(main.app) as client:
+        status = client.get("/").json()["model"]
+    assert status["configured"] is False
+    assert status["state"] == "not_connected"
+    assert status["initialization"] == "random_weights_not_yet_trained"
+
+
 def test_chat_rejects_whitespace_only_message():
     with TestClient(main.app) as client:
         response = client.post("/chat", json={"message": "   ", "web_search": True})
