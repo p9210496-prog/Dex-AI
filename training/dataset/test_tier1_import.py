@@ -186,10 +186,47 @@ class Tier1ImportTests(unittest.TestCase):
             chat_lines=(root/"out"/"chat_tier1_candidates.jsonl").read_text().splitlines()
             self.assertEqual(len(pre_lines),1)
             self.assertEqual(len(chat_lines),3)
+            pre_record = json.loads(pre_lines[0])
+            self.assertEqual(pre_record["rights_review_status"], "pending")
+            self.assertTrue(pre_record["manual_rights_review_required"])
+            chat_record = json.loads(chat_lines[0])
+            self.assertEqual(chat_record["rights_review_status"], "pending")
+            self.assertTrue(chat_record["manual_rights_review_required"])
             tree_record=[json.loads(x) for x in chat_lines if json.loads(x)["source_id"]=="tree"][0]
             self.assertIn("Please explain this subject",tree_record["instruction"])
             self.assertIn("Here is a detailed explanation",tree_record["output"])
 
+
+    def test_non_mapping_stream_rows_are_quarantined_not_crashed(self):
+        source = {
+            "source_id":"bad-row","dataset":"test/bad-row","task":"pretrain",
+            "language":"en","text_column":"text","source_url_column":"url",
+            "rights_basis":"dataset_card","licenses":["CC BY 4.0"],
+            "source_url":"https://example.org/bad-row"
+        }
+        valid_text = (
+            "This is a sufficiently detailed sample passage with enough distinct words "
+            "to pass the lightweight test quality gate without including URLs or contacts."
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "config.json"
+            config_path.write_text(json.dumps({
+                "active_sources":[source],"deferred_sources":[],"training_approved":False
+            }), encoding="utf-8")
+            def fake_load(_source):
+                return iter(["unexpected string row", {"text":valid_text,"url":"https://example.org/1"}]), "test-revision"
+            with patch("tier1_import._load_stream", side_effect=fake_load), \
+                 patch("tier1_import._make_detector", return_value=None):
+                report = run(config_path, root / "out", limit_per_source=1,
+                             max_scan_per_source=10, min_chars=1, min_words=1)
+            self.assertEqual(report["source_reports"][0]["status"], "completed")
+            self.assertEqual(report["source_reports"][0]["quarantined_by_reason"],
+                             {"row_not_mapping":1})
+            quarantine = (root/"out"/"tier1_quarantine.jsonl").read_text(encoding="utf-8")
+            self.assertIn("unexpected string row", quarantine)
+            candidates = (root/"out"/"pretrain_tier1_candidates.jsonl").read_text(encoding="utf-8")
+            self.assertEqual(len(candidates.splitlines()), 1)
 
     def test_wikimedia_source_filter_keeps_only_main_namespace(self):
         source = {"filter_path":"metadata.namespace","allowed_values":["0"]}
