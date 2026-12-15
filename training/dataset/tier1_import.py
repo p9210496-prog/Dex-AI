@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import re
+import traceback
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -406,7 +407,9 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                     "config":source.get("config") or "default","task":source["task"],
                     "scanned":scanned,"accepted_candidates":accepted,
                     "revision":source.get("_resolved_revision"),
-                    "status":"source_error","error":f"{type(exc).__name__}: {str(exc)[:500]}"
+                    "status":"source_error",
+                    "error":f"{type(exc).__name__}: {str(exc)[:500]}",
+                    "error_traceback":traceback.format_exc(limit=12),
                 })
     report = {
         "source_reports":source_reports,
