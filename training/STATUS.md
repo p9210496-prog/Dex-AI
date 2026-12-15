@@ -37,7 +37,7 @@
 - Added `training/dataset/SOURCE_LICENSE_REVIEW.md` with reviewed commercial-use terms, usage stages, and hold/defer decisions.
 - Added research-only/deferred entries: NusaX-MT (CC BY-SA 4.0; translation-specific), Indonesian legislation norm units (CC BY 4.0; legal-domain supplement), FLORES-200 (CC BY-SA 4.0; translation evaluation), UD Indonesian GSD (CC BY-SA 4.0; grammar evaluation), and Mozilla Common Voice Indonesian 28.0 (CC0-1.0 but no speaker identification, voice cloning, or dataset re-hosting/re-sharing).
 - Current configured active sources: 9, including the two new Aya Collection language subsets. Additional sources remain deferred pending dedicated adapters or restricted-task handling.
-- A regression run on the initial source-expansion commit failed only because the config test's expected active-source set had not been updated. The test was corrected in commit `13baa7600faa0e60f2f8012be09f6684090dcf10`; rerun/validation is still pending.
+- Latest regression workflow: 83 tests passed (run `49485919692`, commit `6feccfcd917c1e0c280217260ab12f8016c40e00`). An earlier run failed only because the config test's expected active-source set had not been updated; that expectation is now corrected and the latest regression is green. The latest live dataset preflight is still running (run `49485919495`), so the two Aya subsets have not yet been confirmed by a completed live import.
 - `training_approved` remains `false`. Candidate imports are not legal clearance and have not been used for model training.
 
 ## Next milestones
