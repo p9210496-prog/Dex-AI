@@ -79,7 +79,7 @@ jobs:
                       raise SystemExit(f"Missing license or pinned revision at {candidate_file}:{line_number}")
                   if row.get("rights_review_status") != "pending" or row.get("manual_rights_review_required") is not True:
                       raise SystemExit(f"Rights review gate missing at {candidate_file}:{line_number}")
-                  body = "\\n".join(str(row.get(field, "")) for field in ("text", "instruction", "output"))
+                  body = "\n".join(str(row.get(field, "")) for field in ("text", "instruction", "output"))
                   if contains_restricted_content(body):
                       raise SystemExit(f"Blocked-topic content found in candidate at {candidate_file}:{line_number}")
                   if "wikisource" in str(row.get("dataset_source", "")).casefold():
