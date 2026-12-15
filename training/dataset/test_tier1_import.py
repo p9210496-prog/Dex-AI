@@ -59,10 +59,43 @@ class Tier1ImportTests(unittest.TestCase):
         self.assertEqual(rec["rights_category"],"cc_by_sa")
         self.assertEqual(reasons,[])
 
-    def test_importer_policy_blocks_topic_without_promotion_language(self):
-        blocked = "".join(chr(n) for n in (116, 111, 103, 101, 108))
-        self.assertTrue(contains_restricted_content("Materi ini membahas " + blocked))
-        self.assertFalse(contains_restricted_content("Materi pembelajaran sejarah dan budaya."))
+    def test_importer_quarantines_rows_rejected_by_shared_content_policy(self):
+        source = {
+            "source_id": "policy-test",
+            "dataset": "test/qa",
+            "task": "chat_qa",
+            "language_column": "lang",
+            "language_values": {"en": ["en"]},
+            "input_column": "prompt",
+            "output_column": "answer",
+            "rights_basis": "dataset_card",
+            "licenses": ["Apache 2.0"],
+            "source_url": "https://example.org/policy-test",
+        }
+        row = {
+            "lang": "en",
+            "prompt": "Please explain this ordinary subject in detail.",
+            "answer": (
+                "This is a sufficiently long English response with distinct words "
+                "and a complete explanation for a policy-routing test."
+            ),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "config.json"
+            config_path.write_text(json.dumps({
+                "active_sources": [source], "deferred_sources": [], "training_approved": False
+            }), encoding="utf-8")
+            with patch("tier1_import._load_stream", return_value=(iter([row]), "test-revision")), \\
+                 patch("tier1_import._make_detector", return_value=None), \\
+                 patch("tier1_import.contains_restricted_content", return_value=True):
+                report = run(
+                    config_path, root / "out", limit_per_source=1,
+                    max_scan_per_source=10, min_chars=1, min_words=1
+                )
+            self.assertEqual(report["candidate_rows_by_source"], {})
+            self.assertEqual(report["quarantined_by_reason"]["restricted_topic_content"], 1)
+            self.assertFalse(report["training_approved"])
 
 
     def test_oasst_context_reconstructs_multiturn_parent_chain(self):
