@@ -59,7 +59,7 @@ def _model_status() -> dict[str, object]:
     return {
         "configured": False,
         "state": "not_connected",
-        "initialization": "random_weights_training_in_progress",
+        "initialization": "random_weights_not_yet_trained",
     }
 
 
