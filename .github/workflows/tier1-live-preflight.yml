@@ -54,6 +54,32 @@ jobs:
               raise SystemExit(f"{len(errors)} source(s) failed; see tracebacks above.")
           if report["training_approved"] is not False:
               raise SystemExit("Safety gate was unexpectedly changed.")
+
+          output_dir = Path("training/data/tier1_live_preflight")
+          candidate_files = [
+              output_dir / "pretrain_tier1_candidates.jsonl",
+              output_dir / "chat_tier1_candidates.jsonl",
+          ]
+          total = 0
+          for candidate_file in candidate_files:
+              for line_number, line in enumerate(candidate_file.read_text(encoding="utf-8").splitlines(), 1):
+                  if not line.strip():
+                      continue
+                  row = json.loads(line)
+                  total += 1
+                  if row.get("language") not in {"id", "en"}:
+                      raise SystemExit(f"Unexpected language at {candidate_file}:{line_number}")
+                  if not str(row.get("source_url", "")).startswith(("http://", "https://")):
+                      raise SystemExit(f"Missing source URL at {candidate_file}:{line_number}")
+                  if not row.get("license") or not row.get("dataset_revision"):
+                      raise SystemExit(f"Missing license or pinned revision at {candidate_file}:{line_number}")
+                  if row.get("rights_review_status") != "pending" or row.get("manual_rights_review_required") is not True:
+                      raise SystemExit(f"Rights review gate missing at {candidate_file}:{line_number}")
+                  if "wikisource" in str(row.get("dataset_source", "")).casefold():
+                      raise SystemExit("Wikisource must remain deferred pending per-work rights review.")
+                  if "user_id" in row or "user_id" in row.get("source_metadata", {}):
+                      raise SystemExit(f"Unexpected user_id field at {candidate_file}:{line_number}")
+          print("Validated candidate rows:", total)
           PY
       - name: Package preflight results
         if: always()
