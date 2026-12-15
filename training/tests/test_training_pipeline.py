@@ -41,8 +41,8 @@ class ApprovedCorpusTests(unittest.TestCase):
             "reviewed_at": "2026-12-15T00:00:00Z",
             "rights_policy": "sharealike",
             "sources": [
-                {"source_id": "approved-id", "dataset_revision": "a" * 40, "rights_review_status": "approved"},
-                {"source_id": "approved-en", "dataset_revision": "b" * 40, "rights_review_status": "approved"},
+                {"source_id": "approved-id", "dataset_revision": "a" * 40, "rights_review_status": "approved", "licenses": ["Apache 2.0"]},
+                {"source_id": "approved-en", "dataset_revision": "b" * 40, "rights_review_status": "approved", "licenses": ["Apache 2.0"]},
             ],
         }
 
@@ -160,6 +160,37 @@ class ApprovedCorpusTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build(input_path, manifest_path, root / "out")
             self.assertFalse((root / "out" / "corpus.txt").exists())
+
+    def test_license_not_listed_in_manifest_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(self.make_manifest()), encoding="utf-8")
+            row = valid_record("id", "approved-id", "a" * 40)
+            row["license"] = "CC BY 4.0"
+            input_path = root / "approved.jsonl"
+            input_path.write_text(json.dumps(row), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(input_path, manifest_path, root / "out")
+            self.assertFalse((root / "out" / "corpus.txt").exists())
+
+    def test_manifest_requires_exact_license_list_and_unique_sources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "manifest.json"
+            manifest = self.make_manifest()
+            manifest["sources"][0].pop("licenses")
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_manifest(path)
+
+    def test_manifest_rejects_duplicate_source_ids(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "manifest.json"
+            manifest = self.make_manifest()
+            manifest["sources"].append(dict(manifest["sources"][0]))
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_manifest(path)
 
     def test_revision_mismatch_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
