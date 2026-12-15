@@ -9,10 +9,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from quality_filter import contains_restricted_content
+
 PATTERNS = {
-    "gambling_spam": re.compile(
-        r"\b(?:judi\s+online|situs\s+judi|slot\s+(?:online|gacor)|"
-        r"togel\s+online|poker\s+online|casino\s+online|betting\s+online)\b", re.I),
     "financial_spam": re.compile(
         r"\b(?:iq\s*option|binary\s+option|pasti\s+profit|"
         r"rahasia\s+sukses\s+trading|bonus\s+deposit|daftar\s+sekarang)\b", re.I),
@@ -76,8 +75,11 @@ def classify(text, metadata=None):
     metadata_text = json.dumps(metadata or {}, ensure_ascii=False)
     combined = text + " " + metadata_text
 
-    # Strong promotional signals take precedence over topic words in noisy mixes.
-    for label in ("gambling_spam", "financial_spam", "marketing_spam"):
+    # The blocked subject is rejected even when discussed neutrally.
+    if contains_restricted_content(combined):
+        return "restricted_content"
+
+    for label in ("financial_spam", "marketing_spam"):
         if PATTERNS[label].search(combined):
             return label
 
@@ -89,7 +91,7 @@ def classify(text, metadata=None):
         return "encyclopedia_reference"
 
     labels = [name for name, pattern in PATTERNS.items()
-              if name not in {"gambling_spam", "financial_spam", "marketing_spam", "news"}
+              if name not in {"financial_spam", "marketing_spam", "news"}
               and pattern.search(combined)]
     if len(labels) > 1:
         return "mixed_or_uncertain"
