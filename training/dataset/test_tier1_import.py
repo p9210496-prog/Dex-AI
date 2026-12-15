@@ -215,16 +215,22 @@ class Tier1ImportTests(unittest.TestCase):
                 "active_sources":[source],"deferred_sources":[],"training_approved":False
             }), encoding="utf-8")
             def fake_load(_source):
-                return iter(["unexpected string row", {"text":valid_text,"url":"https://example.org/1"}]), "test-revision"
+                return iter(["unexpected string row", ["unexpected", "list row"], {"text":valid_text,"url":"https://example.org/1"}]), "test-revision"
             with patch("tier1_import._load_stream", side_effect=fake_load), \
                  patch("tier1_import._make_detector", return_value=None):
                 report = run(config_path, root / "out", limit_per_source=1,
                              max_scan_per_source=10, min_chars=1, min_words=1)
             self.assertEqual(report["source_reports"][0]["status"], "completed")
             self.assertEqual(report["source_reports"][0]["quarantined_by_reason"],
-                             {"row_not_mapping":1})
+                             {"row_not_mapping":2})
             quarantine = (root/"out"/"tier1_quarantine.jsonl").read_text(encoding="utf-8")
             self.assertIn("unexpected string row", quarantine)
+            quarantine_rows = [json.loads(line) for line in quarantine.splitlines() if line.strip()]
+            self.assertEqual(len(quarantine_rows), 2)
+            self.assertEqual(
+                [row["record_shape"] for row in quarantine_rows],
+                ["str", "list"],
+            )
             candidates = (root/"out"/"pretrain_tier1_candidates.jsonl").read_text(encoding="utf-8")
             self.assertEqual(len(candidates.splitlines()), 1)
 
