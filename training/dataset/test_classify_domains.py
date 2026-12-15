@@ -21,8 +21,8 @@ class DomainClassificationTests(unittest.TestCase):
             good = {"text": "Sejarah pendidikan dan budaya masyarakat berkembang dengan beragam tradisi."}
             bad = {"text": "Materi bertopik " + blocked + " tidak boleh digunakan."}
             source.write_text(
-                json.dumps(good, ensure_ascii=False) + "\\n" +
-                json.dumps(bad, ensure_ascii=False) + "\\n",
+                json.dumps(good, ensure_ascii=False) + "\n" +
+                json.dumps(bad, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
             summary = classify_file(source, root / "out")
