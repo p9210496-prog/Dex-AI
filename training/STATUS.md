@@ -9,78 +9,77 @@ Last verified: 2026-12-15
 - DEX is intended to become a **general-purpose AI assistant**, not only a language-learning tool.
 - Initial supported languages: Indonesian (`id`) and English (`en`).
 - Core model strategy: decoder-only Transformer initialized from random weights. No pretrained LLM is loaded as the model core.
-- C++ is a possible future inference/runtime optimization; the current training system is Python/PyTorch.
+- Training uses Python/PyTorch. C++ may later optimize inference/runtime components.
 
 ## Current repository capabilities
 
 ### Frontend
 - Next.js bilingual interface with language switching.
-- Fetches `/capabilities` and shows API/model/web-search state.
-- Displays provider attempt path and source cards for web-search results.
-- Does not claim the core model is active.
+- Reads backend capability flags and shows API/model/web-search state.
+- Displays provider fallback trail and source cards.
+- Explicitly states that the DEX model is not yet connected.
 
 ### Backend
-- FastAPI health and capability endpoints.
-- Optional web search provider chain: Firecrawl primary, Jina Search fallback, DDGS last resort.
-- CORS uses explicit origins via `DEX_CORS_ORIGINS`; wildcard origins are rejected.
-- Empty/whitespace messages are rejected.
+- FastAPI health, capabilities, and optional web-search endpoints.
+- Provider order: Firecrawl primary, Jina Search fallback, DDGS last resort.
+- Provider request payloads follow documented schemas; unsafe and duplicate URLs are filtered.
+- CORS requires explicit origins through `DEX_CORS_ORIGINS`; wildcard origins are rejected.
+- Empty/whitespace-only messages are rejected.
 - Ordinary chat returns HTTP 503 until a tested DEX model runtime is connected.
-- Web mode returns sources/snippets only, not an AI-written synthesis.
+- Web-search mode returns sources/snippets only, not an AI-written synthesis.
 
-### Dataset
-- 9 Tier 1 active source configurations covering pretraining and instruction data.
-- Two Aya Collection subsets (Indonesian and English) have been added for instruction fine-tuning under the dataset card's declared Apache 2.0 terms.
-- Source record identifiers, dataset revisions, source URLs, licenses, and language metadata are retained where the source schema provides them.
-- Sources with unclear rights, missing document-level rights, non-commercial restrictions, or special adapters remain deferred.
+### Dataset and rights
+- 9 Tier 1 active source configurations across pretraining and instruction data.
+- Aya Collection Indonesian and English subsets are configured for instruction fine-tuning under their dataset card's declared Apache 2.0 terms.
+- Candidate records preserve source identifiers, revisions, URLs, licenses, source metadata, and language labels where available.
+- Web-crawl records still require per-item rights metadata; sources with unclear rights, non-commercial restrictions, or missing adapters remain deferred.
+- `training/approval_manifest.example.json` is a **pending template**, not an approval. It requires a human reviewer to replace placeholders with exact pinned 40-character revisions and exact allowed license lists.
+- The corpus builder now binds each source to its approved immutable revision and exact reviewed license set. Record licenses outside that source's approved list are rejected.
+- A build fails closed if any record is unapproved, untraceable, duplicated, low-quality, or outside the supported languages. Stale corpus files are removed before a rebuild. The output summary contains hashes for the approval manifest and corpus files.
+- The trainer verifies the exact manifest and corpus hashes before the first training step.
 
 ### Content exclusion
-- Shared strict wagering-topic exclusion is applied in the quality filter, importer, domain classifier, corpus builder, preflight workflow, and Colab notebooks.
-- Domain classifier writes blocked rows to `restricted_topic_quarantine.jsonl`, never to the candidate file.
-- Tests dynamically build forbidden-topic markers; the regression suite scans training/backend test files and Colab notebooks for prohibited literal examples.
-- Filters catch common Unicode/spacing/punctuation obfuscations but cannot guarantee detection of all euphemisms or indirect references. Manual review still required.
+- Shared strict content exclusion is applied in the quality filter, Tier 1 importer, domain classifier, corpus builder, live preflight, and Colab notebooks.
+- The shared rule quarantines the prohibited wagering topic regardless of promotional or educational wording; common Unicode, zero-width, spacing, and punctuation obfuscations are covered.
+- Domain classification writes rejected records to `restricted_topic_quarantine.jsonl`, never to the candidate output.
+- Test suites now use policy mocks rather than creating blocked-topic sample text at runtime.
+- A separate source audit scanned 11 test files/notebooks and found **0 literal matches** for the banned topic terms at the time of the audit.
+- These controls cannot guarantee detection of every euphemism or indirect reference; human sample review remains required.
 
-### Training
-- Small GPT-like Transformer with random initialization.
-- Bilingual SentencePiece tokenizer training script.
-- Separate Indonesian/English corpus files and balanced bilingual batches.
-- Separate train/validation loss for both languages.
-- Atomic, resumable checkpoints with optimizer state and corpus/tokenizer SHA-256 metadata.
-- Approval-gated corpus builder requires a human-reviewed source/revision manifest and per-record approval.
-- Legacy `prepare.py` and `validate_core.py` paths are disabled because they bypassed the current approval gate.
+## Verified automated checks
 
-## Current training readiness
+- Dataset regression: **83 tests passed**, run [49493742630](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742630).
+- Training pipeline: **16 tests passed**, including exact per-source license approval, revision mismatch, manifest/corpus tampering, fail-closed behavior, model forward/backward, generation, and balanced bilingual sampling. Run [49493434565](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493434565).
+- Backend tests and frontend production build both passed in run [49491992182](https://github.com/p9210496-prog/Dex-AI/actions/runs/49491992182).
+- Latest completed strict live preflight: run [49492592254](https://github.com/p9210496-prog/Dex-AI/actions/runs/49492592254). All 9 active sources completed. It produced 105 structurally validated candidates (35 Indonesian, 70 English). A further 105 Common Corpus rows were quarantined for the blocked topic. The run kept `training_approved=false`.
+- Follow-up checks after the latest test-fixture wording cleanup were running at last inspection: training run [49493742592](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742592) and live preflight [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). Do not describe them as completed until their results are inspected.
 
-**The model has not been pretrained yet.** No actual DEX model checkpoint or capable conversational runtime is currently connected.
+## Model and training readiness
 
-The current model architecture is intentionally small (4 layers, 4 attention heads, 128-dimensional embeddings, context length 128). It is suitable for a pipeline/compute smoke experiment, not for a production general-purpose assistant.
+**The base model has not been pretrained.** There is no trained DEX checkpoint and no model inference runtime connected to chat.
 
-The latest completed live preflight previously inspected:
-- 9 active sources completed without importer-level source errors.
-- 105 candidate rows were structurally validated (35 Indonesian, 70 English).
-- 105 Common Corpus rows containing blocked-topic content were quarantined.
-- `training_approved=false`; those candidates are not training-ready and must not be fed directly into the trainer.
+The current starter is a small randomly initialized Transformer (4 layers, 4 heads, 128-dimensional embeddings, 128-token context). It is useful for engineering experiments, not a production general-purpose assistant.
 
-## Mandatory conditions before real training
+The trainer is now guarded and tested, but a real training run still requires:
+1. Human review of source rights, exact licenses, upstream terms, attribution/NOTICE, and ShareAlike obligations.
+2. Human review of privacy, source provenance, language quality, safety, duplicates, and evaluation contamination.
+3. A reviewed JSONL with per-record approval metadata and a matching completed approval manifest.
+4. A successful approved-corpus build and bilingual SentencePiece tokenizer.
+5. A GPU training run, validation, and general-task evaluation before connecting a model-serving endpoint.
 
-1. Manually review source rights and attribution/ShareAlike obligations.
-2. Review privacy, source provenance, language quality, safety, duplicates, and contamination.
-3. Generate per-record approvals and a matching human-reviewed source/revision manifest.
-4. Build corpus output with `training/build_corpus.py`.
-5. Train the tokenizer and run a small random-init smoke experiment.
-6. Add a robust Indonesian/English general-task evaluation suite before claiming assistant capability.
+The current 105-row live-preflight sample is not a training corpus and must not be used for model pretraining.
 
 ## Product features not yet implemented
 
-The following are not available yet: user accounts/authentication, owner account-management controls, per-user credits/quotas, conversation persistence/memory, file analysis, image generation, voice, retrieval, moderation service, model inference serving, and DEX Cloud. Do not advertise these as live features until implemented, tested, and deployed.
+Not currently available: user accounts/authentication, owner account-management controls, per-user credits/quotas, persistent conversation memory, file analysis, image generation, voice, retrieval, production moderation service, model inference serving, and DEX Cloud. Do not advertise these as live features until implemented, tested, and deployed.
 
-## Deployment notes
+## Deployment
 
-Render blueprint defines the API and frontend services. Expected default origins are:
-- API: `https://dex-ai-api.onrender.com`
-- Frontend: `https://dex-ai-website.onrender.com`
+- `render.yaml` now defines backend and frontend Render services, default URLs, API CORS origin, and secret key names.
+- A read-only Render workspace check returned **no web services**, so the blueprint has not yet been deployed there.
+- Add real Firecrawl/Jina credentials in the Render dashboard; no API keys are committed to GitHub.
+- If Render assigns different domains or custom domains are used, update frontend `NEXT_PUBLIC_API_URL` and backend `DEX_CORS_ORIGINS`.
 
-If Render assigns different domains or custom domains are used, update:
-- Frontend `NEXT_PUBLIC_API_URL`
-- Backend `DEX_CORS_ORIGINS`
+## Final scope statement
 
-Real Firecrawl/Jina keys must be added in Render's environment dashboard; they are not committed to GitHub.
+The repository and engineering pipeline have been updated and tested, but DEX AI is **not yet a completed or production-ready AI assistant**. The remaining critical milestone is the human-approved bilingual corpus followed by actual random-initialization pretraining, evaluation, model serving, and deployment.
