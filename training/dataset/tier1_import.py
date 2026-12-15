@@ -373,9 +373,9 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                 if task == "chat_tree":
                     message_map = {}
                     for row in ds:
-                        scanned += 1
-                        if scanned > max_scan_per_source:
+                        if scanned >= max_scan_per_source:
                             break
+                        scanned += 1
                         if not isinstance(row, Mapping):
                             rejected["row_not_mapping"] += 1
                             quarantine.write(json.dumps({
@@ -440,9 +440,9 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             break
                 else:
                     for row in ds:
-                        scanned += 1
-                        if scanned > max_scan_per_source:
+                        if scanned >= max_scan_per_source:
                             break
+                        scanned += 1
                         if not isinstance(row, Mapping):
                             rejected["row_not_mapping"] += 1
                             quarantine.write(json.dumps({
