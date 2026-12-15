@@ -7,9 +7,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+
+DATASET_DIR = Path(__file__).resolve().parent / "dataset"
+if str(DATASET_DIR) not in sys.path:
+    sys.path.insert(0, str(DATASET_DIR))
 
 from license_filter import classify_row
 from quality_filter import inspect_row
