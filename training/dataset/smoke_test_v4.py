@@ -18,6 +18,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from quality_filter import contains_restricted_content
+
 VERSION = "DEX-DATASET-SMOKE-10-v4"
 TARGET_LANGUAGES = ("id", "en", "ace", "jv", "su", "min", "bug", "ban", "bjn", "mad")
 SAMPLES_PER_LANGUAGE = 25
@@ -59,12 +61,6 @@ CONTACT_CONTEXT_RE = re.compile(
     r"\b(?:tel(?:p)?|phone|mobile|hp|whatsapp|wa|hubungi|kontak|contact|call|sms)\b", re.I
 )
 WIKI_MARKUP_RE = re.compile(r"(?:\{\{|\}\}|\[\[|\]\]|</?(?:ref|gallery|table|tr|td|th)\b)", re.I)
-GAMBLING_PROMO_RE = re.compile(
-    r"\b(?:judi online|slot gacor|togel online|situs judi|casino online)\b", re.I
-)
-COMMERCIAL_CTA_RE = re.compile(
-    r"\b(?:bonus deposit|daftar sekarang|klik di sini|klaim bonus|claim bonus|kode referral)\b", re.I
-)
 REPEATED_CHAR_RE = re.compile(r"(.)\1{9,}", re.S)
 
 
@@ -119,8 +115,8 @@ def quality_reasons(text: str) -> list[str]:
         if letter_ratio < MIN_LETTER_RATIO:
             reasons.append("low_letter_ratio")
     reasons.extend(pii_reasons(text))
-    if GAMBLING_PROMO_RE.search(text) and COMMERCIAL_CTA_RE.search(text):
-        reasons.append("possible_commercial_gambling_promotion")
+    if contains_restricted_content(text):
+        reasons.append("restricted_topic_content")
     return sorted(set(reasons))
 
 
