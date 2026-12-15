@@ -385,10 +385,10 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         if not isinstance(row, Mapping):
                             rejected["row_not_mapping"] += 1
                             continue
+                        if not matches_source_filters(row, source):
+                            rejected[source.get("filter_reason", "source_filter_excluded")] += 1
+                            continue
                         if task == "pretrain":
-                            if not matches_source_filters(row, source):
-                                rejected[source.get("filter_reason", "source_filter_excluded")] += 1
-                                continue
                             rec, reasons, language = build_pretrain_record(row, source, detector)
                             text_value = rec["text"]
                             if language not in {"id", "en"}:
