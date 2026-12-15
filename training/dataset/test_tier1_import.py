@@ -6,7 +6,7 @@ from unittest.mock import patch
 from quality_filter import inspect_row
 from tier1_import import (
     build_pretrain_record, build_oasst_context, get_path, language_from_row,
-    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters, run
+    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters, _source_metadata, run
 )
 
 
@@ -185,6 +185,31 @@ class Tier1ImportTests(unittest.TestCase):
         self.assertTrue(matches_source_filters({"metadata":{"namespace":"0"}},source))
         self.assertFalse(matches_source_filters({"metadata":{"namespace":"2"}},source))
         self.assertFalse(matches_source_filters({"metadata":{}},source))
+
+
+    def test_wikimedia_attribution_metadata_is_preserved_without_user_ids(self):
+        row = {
+            "id":"0-1","text":"An illustrative passage with enough words to be a sample",
+            "metadata":{
+                "authors":[["ContributorName","12345"]],
+                "wiki":"id.wikipedia.org","provenance":"dump-file:1",
+                "namespace":"0","license":"CC BY-SA 4.0",
+                "url":"https://id.wikipedia.org/wiki/Example"
+            },
+            "user_id":"do-not-copy"
+        }
+        source = {"source_id":"wm","dataset":"common-pile/wikimedia_filtered",
+                  "rights_basis":"item_metadata"}
+        record = _source_metadata(row)
+        self.assertEqual(record["authors"],[["ContributorName","12345"]])
+        self.assertEqual(record["wiki"],"id.wikipedia.org")
+        self.assertEqual(record["provenance"],"dump-file:1")
+        self.assertNotIn("user_id",record)
+
+    def test_dolly_context_filter_holds_rows_without_source_attribution(self):
+        source = {"filter_path":"context","allowed_values":[""]}
+        self.assertTrue(matches_source_filters({"context":""},source))
+        self.assertFalse(matches_source_filters({"context":"copied source passage"},source)
 
 
 if __name__ == "__main__":
