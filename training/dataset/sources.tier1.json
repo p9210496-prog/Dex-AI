@@ -84,7 +84,12 @@
       "license_path": "metadata.license",
       "source_url_path": "metadata.url",
       "rights_basis": "item_metadata",
-      "dataset_card_url": "https://huggingface.co/datasets/common-pile/wikimedia_filtered"
+      "dataset_card_url": "https://huggingface.co/datasets/common-pile/wikimedia_filtered",
+      "filter_path": "metadata.namespace",
+      "allowed_values": [
+        "0"
+      ],
+      "filter_reason": "non_main_wikimedia_namespace"
     },
     {
       "source_id": "common_corpus_id_en",
