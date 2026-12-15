@@ -337,6 +337,7 @@ class Tier1ImportTests(unittest.TestCase):
         source = {"source_id":"wm","dataset":"common-pile/wikimedia_filtered",
                   "rights_basis":"item_metadata"}
         record = _source_metadata(row)
+        self.assertEqual(record["id"],"0-1")
         self.assertEqual(record["authors"],[["ContributorName","12345"]])
         self.assertEqual(record["wiki"],"id.wikipedia.org")
         self.assertEqual(record["provenance"],"dump-file:1")
