@@ -70,7 +70,7 @@ class Tier1ImportTests(unittest.TestCase):
         }
         self.assertEqual(
             build_oasst_context(messages,"u2","en"),
-            "User: Hello\\nAssistant: Hi there\\nUser: How are you?"
+            "User: Hello\nAssistant: Hi there\nUser: How are you?"
         )
 
     def test_oasst_context_rejects_cross_language_ancestry(self):
