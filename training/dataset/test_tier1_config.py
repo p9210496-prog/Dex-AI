@@ -15,7 +15,6 @@ class Tier1ConfigTests(unittest.TestCase):
         active = {item["dataset"] for item in self.data["active_sources"]}
         self.assertEqual(active, {
             "HuggingFaceFW/finewiki",
-            "wikimedia/wikisource",
             "common-pile/wikimedia_filtered",
             "PleIAs/common_corpus",
             "CohereLabs/aya_dataset",
@@ -23,12 +22,17 @@ class Tier1ConfigTests(unittest.TestCase):
             "databricks/databricks-dolly-15k",
         })
 
-    def test_finewiki_and_wikisource_have_id_and_en_configs(self):
+    def test_finewiki_id_and_en_configs_are_active(self):
         sources = {(x["dataset"], x.get("config")) for x in self.data["active_sources"]}
         self.assertIn(("HuggingFaceFW/finewiki", "id"), sources)
         self.assertIn(("HuggingFaceFW/finewiki", "en"), sources)
-        self.assertIn(("wikimedia/wikisource", "20231201.id"), sources)
-        self.assertIn(("wikimedia/wikisource", "20231201.en"), sources)
+
+    def test_wikisource_is_held_for_work_level_rights_review(self):
+        deferred = {x["source_id"]: x for x in self.data["deferred_sources"]}
+        self.assertEqual(deferred["wikisource_id"]["status"], "hold_missing_work_level_rights")
+        self.assertEqual(deferred["wikisource_en"]["status"], "hold_missing_work_level_rights")
+        self.assertNotIn("wikimedia/wikisource",
+                         {x["dataset"] for x in self.data["active_sources"]})
 
     def test_item_metadata_mappings_are_preserved(self):
         items = {x["source_id"]: x for x in self.data["active_sources"]}
