@@ -11,6 +11,7 @@ import json
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.I)
@@ -48,9 +49,23 @@ def normalize(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def inspect_row(row, min_chars=120, min_words=20):
-    text = normalize(row.get("text"))
+def inspect_row(record, min_chars=120, min_words=20):
+    """Inspect either a dataset row mapping or a plain text string.
+
+    Dataset-level validators commonly pass mappings; the Tier 1 streaming
+    importer already extracts the text before calling this function. Accept
+    both forms so the shared quality gate has one explicit, tested contract.
+    """
+    if isinstance(record, str):
+        raw_text = record
+    elif isinstance(record, Mapping):
+        raw_text = record.get("text", "")
+    else:
+        raw_text = ""
+    text = normalize(raw_text)
     reasons = []
+    if not isinstance(record, (str, Mapping)):
+        reasons.append("invalid_row_shape")
     words = WORD_RE.findall(text)
     if len(text) < min_chars:
         reasons.append("too_short_chars")
