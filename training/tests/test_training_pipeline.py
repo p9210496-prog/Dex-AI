@@ -94,7 +94,7 @@ class ApprovedCorpusTests(unittest.TestCase):
             ]
             input_path = root / "approved.jsonl"
             input_path.write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8",
             )
             out = root / "out"
@@ -118,7 +118,7 @@ class ApprovedCorpusTests(unittest.TestCase):
             ]
             input_path = root / "approved.jsonl"
             input_path.write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8",
             )
             out = root / "out"
