@@ -100,34 +100,50 @@ def classify(text, metadata=None):
     return "general_or_unclassified"
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--input", type=Path, default=Path("training/data/quality/candidates.jsonl"))
-    parser.add_argument("--out", type=Path, default=Path("training/data/quality"))
-    args = parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
+def classify_file(input_path: Path, out_dir: Path):
+    """Classify eligible rows and route blocked-topic rows only to quarantine."""
+    out_dir.mkdir(parents=True, exist_ok=True)
     counts = Counter()
-    output = args.out / "categorized_candidates.jsonl"
-    with args.input.open(encoding="utf-8") as source, output.open("w", encoding="utf-8") as target:
+    output = out_dir / "categorized_candidates.jsonl"
+    quarantine = out_dir / "restricted_topic_quarantine.jsonl"
+    with input_path.open(encoding="utf-8") as source, \
+         output.open("w", encoding="utf-8") as target, \
+         quarantine.open("w", encoding="utf-8") as blocked:
         for line in source:
             if not line.strip():
                 continue
             row = json.loads(line)
             label = classify(row.get("text", ""), row)
             row["domain_category"] = label
+            if label == "restricted_content":
+                row["domain_status"] = "quarantine"
+                row["domain_reason"] = "restricted_topic_content"
+                blocked.write(json.dumps(row, ensure_ascii=False) + "\\n")
+            else:
+                row["domain_status"] = "candidate"
+                target.write(json.dumps(row, ensure_ascii=False) + "\\n")
             counts[label] += 1
-            target.write(json.dumps(row, ensure_ascii=False) + "\n")
     summary = {
-        "input_file": str(args.input),
+        "input_file": str(input_path),
         "output_file": str(output),
+        "quarantine_file": str(quarantine),
         "rows_by_domain": dict(counts),
         "training_approved": False,
-        "warning": "Heuristic labels are sampling hints only; manually review labels and source licenses before training.",
+        "warning": "Heuristic labels are sampling hints only. Blocked-topic rows are quarantined, not candidate training data.",
     }
-    (args.out / "domain_summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    (out_dir / "domain_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", type=Path, default=Path("training/data/quality/candidates.jsonl"))
+    parser.add_argument("--out", type=Path, default=Path("training/data/quality"))
+    args = parser.parse_args()
+    classify_file(args.input, args.out)
 
 
 if __name__ == "__main__":
