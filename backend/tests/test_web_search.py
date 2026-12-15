@@ -90,3 +90,42 @@ def test_normalizer_rejects_unsafe_and_duplicate_urls():
     assert len(result) == 1
     assert result[0]["title"] == "Good"
     assert result[0]["url"].startswith("https://")
+
+
+
+def test_chat_returns_search_sources(monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend import main
+
+    async def fake_search(query, limit, language):
+        return {
+            "available": True,
+            "provider": "Jina Search",
+            "results": [{
+                "title": "Verified test source",
+                "url": "https://example.com/source",
+                "snippet": "A test excerpt",
+                "source": "example.com",
+                "provider": "Jina Search",
+                "date": "",
+            }],
+            "providers_tried": [
+                {"provider": "Firecrawl", "status": "failed", "reason": "quota_or_rate_limit"},
+                {"provider": "Jina Search", "status": "success", "reason": "ok"},
+            ],
+            "reason": None,
+        }
+
+    monkeypatch.setattr(main, "search_web", fake_search)
+
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/chat",
+            json={"message": "Find a source", "web_search": True, "language": "en"},
+        )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["search"]["provider"] == "Jina Search"
+    assert body["search"]["results"][0]["url"] == "https://example.com/source"
+    assert "belum diaktifkan" in body["reply"]
