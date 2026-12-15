@@ -1,7 +1,12 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+from quality_filter import inspect_row
 from tier1_import import (
     build_pretrain_record, build_oasst_context, get_path, language_from_row,
-    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language
+    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, run
 )
 
 
@@ -91,6 +96,88 @@ class Tier1ImportTests(unittest.TestCase):
 
     def test_fingerprint_is_deterministic(self):
         self.assertEqual(_fingerprint("Halo dunia"),_fingerprint("halo   dunia"))
+
+
+    def test_quality_gate_accepts_plain_text_and_mapping(self):
+        text = "This is a sufficiently long example sentence with many words to test the quality filter safely."
+        _, str_reasons = inspect_row(text, min_chars=1, min_words=1)
+        _, dict_reasons = inspect_row({"text": text}, min_chars=1, min_words=1)
+        self.assertEqual(str_reasons, [])
+        self.assertEqual(dict_reasons, [])
+        _, invalid_reasons = inspect_row(12345, min_chars=1, min_words=1)
+        self.assertIn("invalid_row_shape", invalid_reasons)
+
+    def test_bounded_import_integration_for_all_supported_task_types(self):
+        long_text = (
+            "This is a sufficiently detailed sample passage with enough distinct words "
+            "to pass the lightweight test quality gate without including URLs or contacts."
+        )
+        sources = [
+            {
+                "source_id":"pre","dataset":"test/pre","task":"pretrain","language":"en",
+                "text_column":"text","source_url_column":"url","rights_basis":"dataset_card",
+                "licenses":["CC BY 4.0"],"source_url":"https://example.org/pre"
+            },
+            {
+                "source_id":"qa","dataset":"test/qa","task":"chat_qa","language_column":"language_code",
+                "language_values":{"id":["ind"],"en":["eng"]},"input_column":"inputs",
+                "output_column":"targets","rights_basis":"dataset_card","licenses":["Apache 2.0"],
+                "source_url":"https://example.org/qa"
+            },
+            {
+                "source_id":"instruction","dataset":"test/instruction","task":"chat_instruction",
+                "language":"en","input_column":"instruction","context_column":"context",
+                "output_column":"response","rights_basis":"dataset_card","licenses":["CC BY-SA 3.0"],
+                "source_url":"https://example.org/instruction"
+            },
+            {
+                "source_id":"tree","dataset":"test/tree","task":"chat_tree",
+                "language_column":"lang","text_column":"text","role_column":"role",
+                "parent_id_column":"parent_id","message_id_column":"message_id",
+                "deleted_column":"deleted","rights_basis":"dataset_card","licenses":["Apache 2.0"],
+                "source_url":"https://example.org/tree"
+            }
+        ]
+        data = {
+            "test/pre":[{"text":long_text,"url":"https://example.org/pre/1"}],
+            "test/qa":[{"language_code":"eng","inputs":"Explain this topic in detail",
+                        "targets":long_text}],
+            "test/instruction":[{"instruction":"Explain a topic","context":long_text,
+                                 "response":"This is a separate, clear and helpful answer."}],
+            "test/tree":[
+                {"message_id":"u1","parent_id":None,"role":"prompter","lang":"en",
+                 "text":"Please explain this subject","deleted":False},
+                {"message_id":"a1","parent_id":"u1","role":"assistant","lang":"en",
+                 "text":"Here is a detailed explanation with enough context and distinct words.",
+                 "deleted":False}
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "config.json"
+            config_path.write_text(json.dumps({
+                "active_sources":sources,
+                "deferred_sources":[],
+                "training_approved":False
+            }),encoding="utf-8")
+            def fake_load(source):
+                return iter(data[source["dataset"]]), "test-revision-123"
+            with patch("tier1_import._load_stream", side_effect=fake_load), \
+                 patch("tier1_import._make_detector", return_value=None):
+                report = run(config_path, root / "out", limit_per_source=1,
+                             max_scan_per_source=20, min_chars=1, min_words=1)
+            self.assertEqual(len(report["source_reports"]),4)
+            self.assertTrue(all(x["status"]=="completed" for x in report["source_reports"]))
+            self.assertEqual(report["candidate_rows_by_source"],
+                             {"pre":1,"qa":1,"instruction":1,"tree":1})
+            self.assertFalse(report["training_approved"])
+            pre_lines=(root/"out"/"pretrain_tier1_candidates.jsonl").read_text().splitlines()
+            chat_lines=(root/"out"/"chat_tier1_candidates.jsonl").read_text().splitlines()
+            self.assertEqual(len(pre_lines),1)
+            self.assertEqual(len(chat_lines),3)
+            tree_record=[json.loads(x) for x in chat_lines if json.loads(x)["source_id"]=="tree"][0]
+            self.assertIn("Please explain this subject",tree_record["instruction"])
+            self.assertIn("Here is a detailed explanation",tree_record["output"])
 
 
 if __name__ == "__main__":
