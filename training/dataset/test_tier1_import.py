@@ -6,7 +6,7 @@ from unittest.mock import patch
 from quality_filter import inspect_row
 from tier1_import import (
     build_pretrain_record, build_oasst_context, get_path, language_from_row,
-    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, run
+    normalize_text, _fingerprint, _is_gambling_promo, _verify_text_language, matches_source_filters, run
 )
 
 
@@ -178,6 +178,13 @@ class Tier1ImportTests(unittest.TestCase):
             tree_record=[json.loads(x) for x in chat_lines if json.loads(x)["source_id"]=="tree"][0]
             self.assertIn("Please explain this subject",tree_record["instruction"])
             self.assertIn("Here is a detailed explanation",tree_record["output"])
+
+
+    def test_wikimedia_source_filter_keeps_only_main_namespace(self):
+        source = {"filter_path":"metadata.namespace","allowed_values":["0"]}
+        self.assertTrue(matches_source_filters({"metadata":{"namespace":"0"}},source))
+        self.assertFalse(matches_source_filters({"metadata":{"namespace":"2"}},source))
+        self.assertFalse(matches_source_filters({"metadata":{}},source))
 
 
 if __name__ == "__main__":
