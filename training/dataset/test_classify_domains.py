@@ -7,8 +7,11 @@ from classify_domains import classify, classify_file, is_encyclopedia_reference
 
 
 class DomainClassificationTests(unittest.TestCase):
-    def test_iq_option_promotional_spam(self):
-        self.assertEqual(classify("Trik jitu strategi sukses trading IQ Option detik pasti profit rahasia sukses trading Forex."), "financial_spam")
+    def test_unrealistic_financial_claim_is_classified_as_spam(self):
+        self.assertEqual(
+            classify("Pasti profit dalam trading dengan rahasia sukses yang dijamin."),
+            "financial_spam",
+        )
 
     @unittest.mock.patch("classify_domains.contains_restricted_content", return_value=True)
     def test_shared_policy_signal_is_classified_as_restricted(self, policy):
