@@ -138,7 +138,7 @@ class ModelAndSamplingTests(unittest.TestCase):
         self.assertTrue(model.training)
 
     def test_token_split_preserves_validation_and_train(self):
-        tokens = torch.arange(1000)
+        tokens = torch.arange(4000)
         train, validation = split_tokens(tokens, 0.1, block_size=128)
         self.assertEqual(len(train), 3600)
         self.assertEqual(len(validation), 400)
