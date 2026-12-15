@@ -93,17 +93,17 @@ Use `sources.tier1.json` as the approved source inventory for the new two-langua
 ### Sources currently enabled
 
 - `HuggingFaceFW/finewiki`: configs `id` and `en`; text field `text`, original article URL in `url`; the dataset card declares CC BY-SA 4.0 and GFDL.
-- `wikimedia/wikisource`: configs `20231201.id` and `20231201.en`; fields `id`, `url`, `title`, and `text`; the dataset card declares CC BY-SA 3.0 and GFDL.
 - `common-pile/wikimedia_filtered`: `default/train`; text in `text`, item license and original page URL nested in `metadata.license` and `metadata.url`. The language is detected as Indonesian or English. Only namespace `0` (main content) is accepted; author, wiki, provenance, namespace, and license metadata are retained for attribution.
 - `PleIAs/common_corpus`: `default/train`; fields include `identifier`, `license`, `language`, and `text`; only Indonesian/English rows with a recognized per-document license and a usable original URL/identifier can pass.
 - `CohereLabs/aya_dataset`: `default/train`; prompt/answer fields are `inputs` and `targets`, language code is `language_code` (`ind`/`eng`); Apache 2.0 dataset-card basis.
 - `OpenAssistant/oasst2`: `default/train`; messages are linked by `parent_id`/`message_id`, using `role`, `lang`, and `text`; non-deleted, reviewed messages and rank-0 assistant responses are preferred; Apache 2.0 dataset-card basis.
 - `databricks/databricks-dolly-15k`: `default/train`; fields `instruction`, `context`, `response`; English; CC BY-SA 3.0 dataset-card basis. Rows with non-empty `context` are held because the official card says some context passages were copied from Wikipedia and the row schema lacks original article URLs.
 
-Dataset-card license declarations are recorded as such and are not mislabeled as item-level license metadata. Every candidate still requires a human source/rights review and compliance with attribution/share-alike obligations. A successful import is not legal clearance.
+Dataset-card license declarations are recorded as such and are not mislabeled as item-level license metadata. Every candidate carries `rights_review_status=pending` and `manual_rights_review_required=true`. Dataset-card license declarations are not relabeled as item-level evidence. A successful import is not legal clearance, and no candidate may be fed into training before the separate rights, attribution/share-alike, privacy, quality, and safety review is completed.
 
 ### Sources deliberately deferred
 
+- `wikimedia/wikisource` configs `20231201.id` and `20231201.en`: held because the row schema exposes only `id`, `url`, `title`, and `text`, with no per-work rights field. The live sample contained poems and song lyrics. Dataset-level CC BY-SA/GFDL labels are not enough to determine each underlying work's status for commercial use.
 - `wikimedia/wikibooks` (`20231101.id`): the Hugging Face dataset API did not expose this dataset during verification (reported not found or inaccessible). It is not silently replaced by a different source.
 - `common-pile/comma_v0.1_training_dataset`: the current viewer showed a `text`-only record schema and the card warned of missing/empty YAML metadata. It remains on hold until a per-document license and provenance manifest can be verified.
 - `https://dumps.wikimedia.org/idwiki/`: official raw XML dump, deferred until a separate timestamped XML importer preserves per-page source and license metadata.
