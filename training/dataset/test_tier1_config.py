@@ -18,9 +18,23 @@ class Tier1ConfigTests(unittest.TestCase):
             "common-pile/wikimedia_filtered",
             "PleIAs/common_corpus",
             "CohereLabs/aya_dataset",
+            "CohereLabs/aya_collection_language_split",
             "OpenAssistant/oasst2",
             "databricks/databricks-dolly-15k",
         })
+
+    def test_aya_collection_configs_are_commercial_candidate_splits(self):
+        items = {x["source_id"]: x for x in self.data["active_sources"]}
+        ind = items["aya_collection_ind"]
+        en = items["aya_collection_en"]
+        self.assertEqual((ind["config"], ind["language_column"], ind["language_values"]),
+                         ("indonesian", "language", {"id": ["ind"]}))
+        self.assertEqual((en["config"], en["language_column"], en["language_values"]),
+                         ("english", "language", {"en": ["eng"]}))
+        for item in (ind, en):
+            self.assertEqual(item["licenses"], ["Apache 2.0"])
+            self.assertEqual(item["task"], "chat_qa")
+            self.assertEqual((item["input_column"], item["output_column"]), ("inputs", "targets"))
 
     def test_finewiki_id_and_en_configs_are_active(self):
         sources = {(x["dataset"], x.get("config")) for x in self.data["active_sources"]}
