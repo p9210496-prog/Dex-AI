@@ -17,14 +17,9 @@ from datetime import date, datetime
 from pathlib import Path
 
 from license_filter import classify_row
-from quality_filter import inspect_row
+from quality_filter import contains_restricted_content, inspect_row
 
 LANG_CODES = {"id": "INDONESIAN", "en": "ENGLISH"}
-GAMBLING_CTA_RE = re.compile(
-    r"\b(?:slot\s+gacor|maxwin|rtp\s+live|togel\s+online|judi\s+online|"
-    r"deposit\s+pulsa|link\s+alternatif)\b", re.I
-)
-
 
 def get_path(row, dotted_path):
     value = row
@@ -240,15 +235,6 @@ def _fingerprint(text):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _is_gambling_promo(text):
-    # A term alone is not enough; require an explicit commercial call-to-action.
-    commercial = re.search(
-        r"\b(?:daftar|deposit|bonus|withdraw|login|klaim|register|claim|"
-        r"link\s+alternatif|main\s+sekarang)\b", text, re.I
-    )
-    return bool(GAMBLING_CTA_RE.search(text) and commercial)
-
-
 def build_pretrain_record(row, source, detector):
     text = normalize_text(get_path(row, source.get("text_column", "text")))
     language, language_method = language_from_row(row, source, detector)
@@ -423,8 +409,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                         )
                         _, q_reasons = inspect_row(combined, min_chars, min_words)
                         reasons = sorted(set(reasons + q_reasons))
-                        if _is_gambling_promo(combined):
-                            reasons.append("likely_gambling_promotion")
+                        if contains_restricted_content(combined):
+                            reasons.append("restricted_topic_content")
                         fp = _fingerprint(combined)
                         if fp in seen:
                             reasons.append("duplicate")
@@ -491,8 +477,8 @@ def run(config_path, out_dir, limit_per_source=50, max_scan_per_source=20000,
                             continue
                         _, quality_reasons = inspect_row(text_value, min_chars, min_words)
                         reasons = sorted(set(reasons + quality_reasons))
-                        if _is_gambling_promo(text_value):
-                            reasons.append("likely_gambling_promotion")
+                        if contains_restricted_content(text_value):
+                            reasons.append("restricted_topic_content")
                         fp = _fingerprint(text_value)
                         if fp in seen:
                             reasons.append("duplicate")
