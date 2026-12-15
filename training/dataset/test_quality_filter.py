@@ -32,8 +32,12 @@ class QualityFilterTests(unittest.TestCase):
             "".join(chr(n) for n in (116, 97, 114, 117, 104, 97, 110)),
             "".join(chr(n) for n in (98, 101, 116, 116, 105, 110, 103)),
         )
-        root = Path(__file__).resolve().parent
-        paths = list(root.glob("test_*.py")) + list(root.glob("*.ipynb"))
+        root = Path(__file__).resolve().parents[2]
+        paths = (
+            list((root / "training").rglob("test_*.py"))
+            + list((root / "backend").rglob("test_*.py"))
+            + list((root / "training").rglob("*.ipynb"))
+        )
         for path in paths:
             source = path.read_text(encoding="utf-8").casefold()
             for term in blocked_terms:
