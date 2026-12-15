@@ -22,7 +22,7 @@ jobs:
           python-version: "3.11"
       - name: Install bounded dataset dependencies
         run: python -m pip install -r training/dataset/requirements.txt
-      - name: Run bounded live sample from the current Tier 1 code
+      - name: Run final live sample with JSON-safe provenance metadata
         run: |
           python training/dataset/tier1_import.py \
             --config training/dataset/sources.tier1.json \
