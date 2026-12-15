@@ -1,8 +1,4 @@
-"""Reproducible SentencePiece-based DEX pretraining from random initialization.
-
-This script requires a corpus produced by training/build_corpus.py. It never
-loads pretrained weights. Checkpoints include optimizer state for exact resume.
-"""
+"""Reproducible, balanced SentencePiece pretraining from random initialization."""
 from __future__ import annotations
 
 import argparse
@@ -11,8 +7,8 @@ import json
 import random
 from pathlib import Path
 
-import torch
 import sentencepiece as spm
+import torch
 
 from model import DEXLanguageModel
 
@@ -27,15 +23,12 @@ def file_sha256(path: Path) -> str:
 
 def load_tokens(corpus_path: Path, tokenizer_path: Path) -> torch.Tensor:
     if not corpus_path.exists() or corpus_path.stat().st_size == 0:
-        raise ValueError("Approved corpus is missing or empty.")
-    if not tokenizer_path.exists():
-        raise ValueError("SentencePiece tokenizer model is missing.")
+        raise ValueError(f"Approved corpus is missing or empty: {corpus_path}")
     processor = spm.SentencePieceProcessor(model_file=str(tokenizer_path))
-    text = corpus_path.read_text(encoding="utf-8")
-    ids = processor.encode(text, out_type=int)
-    if len(ids) < 512:
-        raise ValueError("Corpus is too small; at least 512 tokens are required for a meaningful smoke run.")
-    return torch.tensor(ids, dtype=torch.long)
+    encoded = processor.encode(corpus_path.read_text(encoding="utf-8"), out_type=int)
+    if len(encoded) < 512:
+        raise ValueError(f"Corpus {corpus_path} is too small; at least 512 tokens are required.")
+    return torch.tensor(encoded, dtype=torch.long)
 
 
 def split_tokens(tokens: torch.Tensor, validation_fraction: float = 0.05):
@@ -57,17 +50,41 @@ def get_batch(source: torch.Tensor, batch_size: int, block_size: int, device: to
     return x.to(device), y.to(device)
 
 
+def get_balanced_batch(id_data: torch.Tensor, en_data: torch.Tensor, batch_size: int,
+                       block_size: int, device: torch.device):
+    """Sample half of each language in every batch to avoid accidental imbalance."""
+    id_count = (batch_size + 1) // 2
+    en_count = batch_size // 2
+    id_x, id_y = get_batch(id_data, id_count, block_size, device)
+    en_x, en_y = get_batch(en_data, en_count, block_size, device) if en_count else (
+        id_x[:0], id_y[:0]
+    )
+    x = torch.cat((id_x, en_x), dim=0)
+    y = torch.cat((id_y, en_y), dim=0)
+    order = torch.randperm(batch_size, device=device)
+    return x[order], y[order]
+
+
 @torch.no_grad()
-def estimate_loss(model, train_data, val_data, batch_size, block_size, eval_iters, device):
+def estimate_loss(model, train_id, train_en, val_id, val_en, batch_size,
+                  block_size, eval_iters, device):
     model.eval()
     result = {}
-    for name, source in (("train", train_data), ("validation", val_data)):
-        losses = []
+    for split_name, id_source, en_source in (
+        ("train", train_id, train_en),
+        ("validation", val_id, val_en),
+    ):
+        language_losses = {"id": [], "en": []}
         for _ in range(eval_iters):
-            x, y = get_batch(source, batch_size, block_size, device)
-            _, loss = model(x, y)
-            losses.append(float(loss.item()))
-        result[name] = sum(losses) / len(losses)
+            for language, source in (("id", id_source), ("en", en_source)):
+                x, y = get_batch(source, max(1, batch_size // 2), block_size, device)
+                _, loss = model(x, y)
+                language_losses[language].append(float(loss.item()))
+        id_loss = sum(language_losses["id"]) / len(language_losses["id"])
+        en_loss = sum(language_losses["en"]) / len(language_losses["en"])
+        result[f"{split_name}_id"] = id_loss
+        result[f"{split_name}_en"] = en_loss
+        result[split_name] = (id_loss + en_loss) / 2.0
     model.train()
     return result
 
@@ -87,7 +104,8 @@ def save_checkpoint(path: Path, model, optimizer, step, best_validation_loss, co
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, required=True, help="Approved corpus.txt from build_corpus.py.")
+    parser.add_argument("--data-id", type=Path, required=True, help="Approved corpus_id.txt.")
+    parser.add_argument("--data-en", type=Path, required=True, help="Approved corpus_en.txt.")
     parser.add_argument("--tokenizer-model", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("training/checkpoints/dex-small.pt"))
     parser.add_argument("--steps", type=int, default=2000)
@@ -104,31 +122,39 @@ def main() -> None:
     for name in ("steps", "batch_size", "block_size", "eval_interval", "eval_iters"):
         if getattr(args, name) < 1:
             raise ValueError(f"{name} must be positive.")
+    if args.batch_size < 2:
+        raise ValueError("batch_size must be at least 2 for bilingual sampling.")
+    if not args.tokenizer_model.exists():
+        raise FileNotFoundError(f"Tokenizer model not found: {args.tokenizer_model}")
+
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
-    tokenizer = spm.SentencePieceProcessor(model_file=str(args.tokenizer_model))
-    tokens = load_tokens(args.data, args.tokenizer_model)
-    train_data, val_data = split_tokens(tokens, args.validation_fraction)
+    processor = spm.SentencePieceProcessor(model_file=str(args.tokenizer_model))
+    id_tokens = load_tokens(args.data_id, args.tokenizer_model)
+    en_tokens = load_tokens(args.data_en, args.tokenizer_model)
+    train_id, val_id = split_tokens(id_tokens, args.validation_fraction)
+    train_en, val_en = split_tokens(en_tokens, args.validation_fraction)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = DEXLanguageModel(
-        vocab_size=tokenizer.get_piece_size(),
+        vocab_size=processor.get_piece_size(),
         block_size=args.block_size,
     ).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     start_step = 0
     best_val = float("inf")
     config = {
-        "vocab_size": tokenizer.get_piece_size(),
+        "vocab_size": processor.get_piece_size(),
         "block_size": args.block_size,
         "n_embd": 128,
         "n_head": 4,
         "n_layer": 4,
         "tokenizer_model": str(args.tokenizer_model),
         "tokenizer_sha256": file_sha256(args.tokenizer_model),
-        "corpus_sha256": file_sha256(args.data),
+        "corpus_id_sha256": file_sha256(args.data_id),
+        "corpus_en_sha256": file_sha256(args.data_en),
         "seed": args.seed,
         "language_scope": ["id", "en"],
         "initialization": "random",
@@ -146,18 +172,19 @@ def main() -> None:
         best_val = float(checkpoint["best_validation_loss"])
 
     model.train()
-    for step in range(start_step + 1, start_step + args.steps + 1):
-        x, y = get_batch(train_data, args.batch_size, args.block_size, device)
+    last_step = start_step + args.steps
+    for step in range(start_step + 1, last_step + 1):
+        x, y = get_balanced_batch(train_id, train_en, args.batch_size, args.block_size, device)
         _, loss = model(x, y)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
 
-        if step == 1 or step % args.eval_interval == 0 or step == start_step + args.steps:
+        if step == start_step + 1 or step % args.eval_interval == 0 or step == last_step:
             metrics = estimate_loss(
-                model, train_data, val_data, args.batch_size, args.block_size,
-                args.eval_iters, device,
+                model, train_id, train_en, val_id, val_en, args.batch_size,
+                args.block_size, args.eval_iters, device,
             )
             print(json.dumps({"step": step, **metrics}, ensure_ascii=False))
             if metrics["validation"] < best_val:
@@ -168,10 +195,11 @@ def main() -> None:
 
     metadata = {
         "checkpoint": str(args.out),
-        "corpus_sha256": config["corpus_sha256"],
+        "corpus_id_sha256": config["corpus_id_sha256"],
+        "corpus_en_sha256": config["corpus_en_sha256"],
         "tokenizer_sha256": config["tokenizer_sha256"],
         "initialization": "random",
-        "training_steps": start_step + args.steps,
+        "training_steps": last_step,
         "best_validation_loss": best_val,
         "device": str(device),
         "warning": "A successful small run is an engineering smoke test, not proof of a capable chatbot.",
