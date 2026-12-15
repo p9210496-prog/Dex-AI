@@ -89,6 +89,24 @@ def _rights_row(row, source, source_url, license_value):
     return result
 
 
+PROVENANCE_FIELDS = (
+    "source", "created", "added", "wikiname", "page_id", "in_language",
+    "date_modified", "category", "annotation_type", "created_date",
+    "review_count", "review_result", "rank", "message_tree_id", "tree_state",
+)
+
+
+def _source_metadata(row):
+    """Retain a small allowlist of public attribution/provenance fields only."""
+    result = {key: row[key] for key in PROVENANCE_FIELDS if key in row and row[key] is not None}
+    nested = row.get("metadata")
+    if isinstance(nested, Mapping):
+        for key in ("authors", "wiki", "provenance", "namespace", "license", "title", "url"):
+            if key in nested and nested[key] is not None:
+                result[key] = nested[key]
+    return result
+
+
 def _record_metadata(row, source, source_url, license_value, language, language_method, text):
     metadata = {
         "language": language,
@@ -104,6 +122,9 @@ def _record_metadata(row, source, source_url, license_value, language, language_
         "rights_basis": source.get("rights_basis"),
         "language_detection": language_method,
     }
+    source_metadata = _source_metadata(row)
+    if source_metadata:
+        metadata["source_metadata"] = source_metadata
     record_id = row.get("id") or row.get("message_id") or row.get("identifier")
     if record_id is not None:
         metadata["source_record_id"] = str(record_id)[:300]
@@ -231,6 +252,9 @@ def build_chat_record(row, source, detector, language=None, prompt=None, answer=
         "language_detection": language_method,
         "rights_category": category or "unknown",
     }
+    source_metadata = _source_metadata(row)
+    if source_metadata:
+        record["source_metadata"] = source_metadata
     if record_id is not None:
         record["source_record_id"] = str(record_id)[:300]
     if not prompt:
