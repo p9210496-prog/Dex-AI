@@ -24,6 +24,35 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def verify_approval_bundle(data_id: Path, data_en: Path, summary_path: Path, manifest_path: Path) -> dict:
+    """Verify the approved corpus summary, manifest, and exact corpus bytes."""
+    if not summary_path.exists() or not manifest_path.exists():
+        raise FileNotFoundError("An approval manifest and corpus_build_summary.json are required.")
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    manifest_bytes = manifest_path.read_bytes()
+    manifest = json.loads(manifest_bytes.decode("utf-8"))
+    if summary.get("training_approved") is not True or summary.get("corpus_written") is not True:
+        raise ValueError("Corpus summary is not explicitly approved for training.")
+    if manifest.get("training_approved") is not True:
+        raise ValueError("Approval manifest must explicitly set training_approved=true.")
+    if summary.get("approval_manifest_sha256") != hashlib.sha256(manifest_bytes).hexdigest():
+        raise ValueError("Approval manifest has changed since the approved corpus was built.")
+    expected = summary.get("corpus_sha256") or {}
+    for path, key in ((data_id, "corpus_id.txt"), (data_en, "corpus_en.txt")):
+        if not path.exists() or expected.get(key) != file_sha256(path):
+            raise ValueError(f"Corpus file hash does not match approved build summary: {path}")
+    counts = summary.get("approved_records_by_language", {})
+    if counts.get("id", 0) < 1 or counts.get("en", 0) < 1:
+        raise ValueError("Approved corpus must contain both Indonesian and English records.")
+    return {
+        "approval_manifest_sha256": summary["approval_manifest_sha256"],
+        "corpus_id_sha256": expected["corpus_id.txt"],
+        "corpus_en_sha256": expected["corpus_en.txt"],
+        "reviewer": summary.get("reviewer"),
+        "reviewed_at": summary.get("reviewed_at"),
+    }
+
+
 def load_tokens(corpus_path: Path, tokenizer_path: Path) -> torch.Tensor:
     if not corpus_path.exists() or corpus_path.stat().st_size == 0:
         raise ValueError(f"Approved corpus is missing or empty: {corpus_path}")
@@ -116,6 +145,10 @@ def main() -> None:
     parser.add_argument("--data-id", type=Path, required=True, help="Approved corpus_id.txt.")
     parser.add_argument("--data-en", type=Path, required=True, help="Approved corpus_en.txt.")
     parser.add_argument("--tokenizer-model", type=Path, required=True)
+    parser.add_argument("--approval-summary", type=Path, required=True,
+                        help="corpus_build_summary.json produced by training/build_corpus.py.")
+    parser.add_argument("--approval-manifest", type=Path, required=True,
+                        help="Exact human-reviewed approval manifest used by build_corpus.py.")
     parser.add_argument("--out", type=Path, default=Path("training/checkpoints/dex-small.pt"))
     parser.add_argument("--steps", type=int, default=2000)
     parser.add_argument("--batch-size", type=int, default=16)
@@ -141,6 +174,9 @@ def main() -> None:
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
+    approval = verify_approval_bundle(
+        args.data_id, args.data_en, args.approval_summary, args.approval_manifest
+    )
     processor = spm.SentencePieceProcessor(model_file=str(args.tokenizer_model))
     id_tokens = load_tokens(args.data_id, args.tokenizer_model)
     en_tokens = load_tokens(args.data_en, args.tokenizer_model)
@@ -164,6 +200,7 @@ def main() -> None:
         "tokenizer_sha256": file_sha256(args.tokenizer_model),
         "corpus_id_sha256": file_sha256(args.data_id),
         "corpus_en_sha256": file_sha256(args.data_en),
+        "approval_manifest_sha256": approval["approval_manifest_sha256"],
         "seed": args.seed,
         "language_scope": ["id", "en"],
         "initialization": "random",
@@ -206,6 +243,9 @@ def main() -> None:
         "checkpoint": str(args.out),
         "corpus_id_sha256": config["corpus_id_sha256"],
         "corpus_en_sha256": config["corpus_en_sha256"],
+        "approval_manifest_sha256": config["approval_manifest_sha256"],
+        "reviewer": approval["reviewer"],
+        "reviewed_at": approval["reviewed_at"],
         "tokenizer_sha256": config["tokenizer_sha256"],
         "initialization": "random",
         "training_steps": last_step,
