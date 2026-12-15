@@ -118,7 +118,6 @@ async def _search_firecrawl(query: str, limit: int, language: str) -> list[dict[
         "limit": limit,
         "sources": ["web"],
         "country": "ID" if language == "id" else "US",
-        "safe": True,
     }
     try:
         async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
@@ -157,11 +156,12 @@ async def _search_jina(query: str, limit: int, language: str) -> list[dict[str, 
     if not api_key:
         raise ProviderError("not_configured")
 
+    # Jina Search's documented POST schema uses q and options. Language/country
+    # hints are not sent as undocumented query fields; callers can express them
+    # in the search query when needed.
     payload = {
         "q": query,
-        "gl": "ID" if language == "id" else "US",
-        "hl": language,
-        "num": limit,
+        "options": "Default",
     }
     try:
         async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as client:
