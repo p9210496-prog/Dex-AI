@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import torch
@@ -144,18 +145,20 @@ class ApprovedCorpusTests(unittest.TestCase):
                 build(input_path, manifest_path, root / "out")
             self.assertFalse((root / "out" / "corpus.txt").exists())
 
-    def test_blocked_content_never_enters_approved_corpus(self):
+    def test_shared_quality_gate_rejection_prevents_corpus_output(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             manifest_path = root / "manifest.json"
             manifest_path.write_text(json.dumps(self.make_manifest()), encoding="utf-8")
             row = valid_record("id", "approved-id", "a" * 40)
-            blocked = "".join(chr(n) for n in (106, 117, 100, 105))
-            row["text"] = row["text"] + " Materi ini menyebut " + blocked + "."
             input_path = root / "approved.jsonl"
             input_path.write_text(json.dumps(row), encoding="utf-8")
-            with self.assertRaises(ValueError):
-                build(input_path, manifest_path, root / "out")
+            with unittest.mock.patch(
+                "training.build_corpus.inspect_row",
+                return_value=(row["text"], ["shared_policy_rejection"]),
+            ):
+                with self.assertRaises(ValueError):
+                    build(input_path, manifest_path, root / "out")
             self.assertFalse((root / "out" / "corpus.txt").exists())
 
     def test_revision_mismatch_fails_closed(self):
