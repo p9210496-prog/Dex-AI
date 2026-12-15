@@ -118,10 +118,10 @@ def classify_file(input_path: Path, out_dir: Path):
             if label == "restricted_content":
                 row["domain_status"] = "quarantine"
                 row["domain_reason"] = "restricted_topic_content"
-                blocked.write(json.dumps(row, ensure_ascii=False) + "\\n")
+                blocked.write(json.dumps(row, ensure_ascii=False) + "\n")
             else:
                 row["domain_status"] = "candidate"
-                target.write(json.dumps(row, ensure_ascii=False) + "\\n")
+                target.write(json.dumps(row, ensure_ascii=False) + "\n")
             counts[label] += 1
     summary = {
         "input_file": str(input_path),
@@ -132,7 +132,7 @@ def classify_file(input_path: Path, out_dir: Path):
         "warning": "Heuristic labels are sampling hints only. Blocked-topic rows are quarantined, not candidate training data.",
     }
     (out_dir / "domain_summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return summary
