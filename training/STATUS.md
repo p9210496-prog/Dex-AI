@@ -49,10 +49,16 @@ Last verified: 2026-12-15
 ## Verified automated checks
 
 - Dataset regression: **83 tests passed**, run [49493742630](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742630).
-- Training pipeline: **16 tests passed**, including exact per-source license approval, revision mismatch, duplicate source rejection, manifest/corpus tampering, fail-closed behavior, model forward/backward, generation, and balanced bilingual sampling. Latest successful run [49493992576](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493992576).
-- Backend tests and frontend production build both passed after the Safe Search request change in run [49494248919](https://github.com/p9210496-prog/Dex-AI/actions/runs/49494248919).
+- Training pipeline: **16 tests passed**, including exact per-source license approval, revision mismatch, duplicate source rejection, manifest/corpus tampering, fail-closed behavior, model forward/backward, generation, and balanced bilingual sampling. Latest successful run [49494498165](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493992576).
+- Backend tests (**12 passed**) and frontend production build both passed after the Safe Search request change in run [49494248919](https://github.com/p9210496-prog/Dex-AI/actions/runs/49494248919).
 - Latest completed strict live preflight: run [49492592254](https://github.com/p9210496-prog/Dex-AI/actions/runs/49492592254). All 9 active sources completed. It produced 105 structurally validated candidates (35 Indonesian, 70 English). A further 105 Common Corpus rows were quarantined for the blocked topic. The run kept `training_approved=false`.
-- Follow-up live preflight after the test-fixture wording cleanup was still running at the latest inspection: [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). The last completed strict preflight remains [49492592254](https://github.com/p9210496-prog/Dex-AI/actions/runs/49492592254).
+- Follow-up live preflight after the test-fixture wording cleanup completed successfully: [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). All 9 sources completed; 105 candidates passed structural validation, 105 blocked-topic rows were quarantined, and `training_approved=false`.
+
+## Final consistency correction — 2026-12-15
+- Backend model status now reports `random_weights_not_yet_trained` rather than implying that a training run is already in progress. This matches the actual project state.
+- Latest training pipeline CI: 16/16 tests passed (run 49494498165).
+- Latest backend/frontend CI: backend 12 tests passed and frontend production build succeeded (run 49494248919).
+- Latest strict dataset preflight: all 9 configured sources completed; 105 candidates validated, 105 blocked-topic rows quarantined, and training approval remained false (run 49493742495).
 
 ## Model and training readiness
 
