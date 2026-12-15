@@ -323,6 +323,9 @@ class Tier1ImportTests(unittest.TestCase):
     def test_wikimedia_attribution_metadata_is_preserved_without_user_ids(self):
         row = {
             "id":"0-1","text":"An illustrative passage with enough words to be a sample",
+            "dataset_name":"AyaSourceDataset","sub_dataset_name":"source_subset",
+            "task_type":"question-answering","template_id":2,
+            "language":"ind","script":"Latn","split":"train",
             "metadata":{
                 "authors":[["ContributorName","12345"]],
                 "wiki":"id.wikipedia.org","provenance":"dump-file:1",
@@ -337,6 +340,13 @@ class Tier1ImportTests(unittest.TestCase):
         self.assertEqual(record["authors"],[["ContributorName","12345"]])
         self.assertEqual(record["wiki"],"id.wikipedia.org")
         self.assertEqual(record["provenance"],"dump-file:1")
+        self.assertEqual(record["dataset_name"],"AyaSourceDataset")
+        self.assertEqual(record["sub_dataset_name"],"source_subset")
+        self.assertEqual(record["task_type"],"question-answering")
+        self.assertEqual(record["template_id"],2)
+        self.assertEqual(record["language"],"ind")
+        self.assertEqual(record["script"],"Latn")
+        self.assertEqual(record["split"],"train")
         self.assertNotIn("user_id",record)
 
     def test_dolly_context_filter_holds_rows_without_source_attribution(self):
