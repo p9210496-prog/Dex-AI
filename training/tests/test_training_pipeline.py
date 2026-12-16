@@ -246,6 +246,23 @@ class ModelAndSamplingTests(unittest.TestCase):
         self.assertEqual(tuple(x.shape), (8, 16))
         self.assertEqual(tuple(y.shape), (8, 16))
 
+    def test_balanced_batch_rejects_batch_smaller_than_two(self):
+        data = torch.arange(500, dtype=torch.long)
+        with self.assertRaises(ValueError):
+            get_balanced_batch(data, data, 1, 16, torch.device("cpu"))
+
+    def test_estimate_loss_restores_previous_model_mode(self):
+        from training.train import estimate_loss
+
+        data = torch.arange(600, dtype=torch.long)
+        model = DEXLanguageModel(vocab_size=700, block_size=16, n_embd=16, n_head=4, n_layer=1)
+        model.eval()
+        estimate_loss(model, data, data, data, data, 2, 16, 1, torch.device("cpu"))
+        self.assertFalse(model.training)
+        model.train()
+        estimate_loss(model, data, data, data, data, 2, 16, 1, torch.device("cpu"))
+        self.assertTrue(model.training)
+
 
 if __name__ == "__main__":
     unittest.main()
