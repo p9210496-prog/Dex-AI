@@ -1,6 +1,6 @@
 # DEX AI — Current Project Status
 
-Last verified: 2026-12-15
+Last verified: 2026-12-16
 
 ## Product direction
 
@@ -49,10 +49,10 @@ Last verified: 2026-12-15
 ## Verified automated checks
 
 - Dataset regression: **83 tests passed**, run [49493742630](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742630).
-- Training pipeline: **16 tests passed**, including exact per-source license approval, revision mismatch, duplicate source rejection, manifest/corpus tampering, fail-closed behavior, model forward/backward, generation, and balanced bilingual sampling. Latest successful run [49494498165](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493992576).
-- Backend tests (**12 passed**) and frontend production build both passed after the Safe Search request change in run [49494248919](https://github.com/p9210496-prog/Dex-AI/actions/runs/49494248919).
+- Training pipeline: **18 tests passed** in latest run [49713897308](https://github.com/p9210496-prog/Dex-AI/actions/runs/49713897308), including approval gates, hash/revision checks, model forward/backward, generation, bilingual sampling, and training-mode restoration.
+- Latest backend tests: **13 passed** and frontend production build passed in run [49713861304](https://github.com/p9210496-prog/Dex-AI/actions/runs/49713861304).
 - Latest completed strict live preflight: run [49492592254](https://github.com/p9210496-prog/Dex-AI/actions/runs/49492592254). All 9 active sources completed. It produced 105 structurally validated candidates (35 Indonesian, 70 English). A further 105 Common Corpus rows were quarantined for the blocked topic. The run kept `training_approved=false`.
-- Follow-up live preflight after the test-fixture wording cleanup completed successfully: [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). All 9 sources completed; 105 candidates passed structural validation, 105 blocked-topic rows were quarantined, and `training_approved=false`.
+- Follow-up live preflight after the test-fixture wording cleanup completed successfully: [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495). All 9 sources completed; 105 candidates passed structural validation, 105 restricted-topic rows were quarantined, and `training_approved=false`.
 
 ## Final consistency correction — 2026-12-15
 - Backend model status now reports `random_weights_not_yet_trained` rather than implying that a training run is already in progress. This matches the actual project state.
@@ -85,6 +85,18 @@ Not currently available: user accounts/authentication, owner account-management 
 - A read-only Render workspace check returned **no web services**, so the blueprint has not yet been deployed there.
 - Add real Firecrawl/Jina credentials in the Render dashboard; no API keys are committed to GitHub.
 - If Render assigns different domains or custom domains are used, update frontend `NEXT_PUBLIC_API_URL` and backend `DEX_CORS_ORIGINS`.
+
+
+## Final bilingual training readiness audit — 2026-12-16
+
+- Downloaded and inspected the complete artifact from preflight run [49493742495](https://github.com/p9210496-prog/Dex-AI/actions/runs/49493742495).
+- The artifact contains **45 pretraining candidates** (15 Indonesian, 30 English) and **60 instruction/chat candidates** (20 Indonesian, 40 English). These counts come from a deliberately bounded sample of 10 accepted rows per source, not a complete training corpus.
+- Every one of the 105 candidate rows still has `rights_review_status=pending` and `manual_rights_review_required=true`. No reviewed JSONL, approved manifest, approved corpus files, bilingual tokenizer, or trained checkpoint is present in the repository.
+- The import report independently quarantined 105 restricted-topic rows and reported `training_approved=false`. The quarantined rows are not included in the candidate corpus.
+- The English/Indonesian Aya Collection is declared Apache 2.0 by its dataset card, but it is instruction-style data assembled from multiple underlying sources; it is suitable to investigate for supervised fine-tuning, not a substitute for a large general-text base-pretraining corpus. Source review and exact revision pinning remain required.
+- FineWiki is declared CC BY-SA 4.0 and GFDL. Its share-alike and attribution obligations need a deliberate legal/distribution decision before using it for a commercial model release.
+- **No actual model training was started.** The trainer correctly refuses to run without a human-approved corpus bundle containing both languages and matching hashes. Do not flip approval flags or mark candidates reviewed just to force training.
+- Latest CI verification: training pipeline **18/18 passed** ([49713897308](https://github.com/p9210496-prog/Dex-AI/actions/runs/49713897308)); backend **13 passed** and frontend build succeeded ([49713861304](https://github.com/p9210496-prog/Dex-AI/actions/runs/49713861304)).
 
 ## Final scope statement
 
