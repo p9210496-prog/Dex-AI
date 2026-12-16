@@ -90,7 +90,11 @@ def get_batch(source: torch.Tensor, batch_size: int, block_size: int, device: to
 
 def get_balanced_batch(id_data: torch.Tensor, en_data: torch.Tensor, batch_size: int,
                        block_size: int, device: torch.device):
-    """Sample half of each language in every batch to avoid accidental imbalance."""
+    """Sample both languages in every batch and reject invalid batch settings."""
+    if batch_size < 2:
+        raise ValueError("batch_size must be at least 2 for bilingual sampling.")
+    if block_size < 2:
+        raise ValueError("block_size must be at least 2.")
     id_count = (batch_size + 1) // 2
     en_count = batch_size // 2
     id_x, id_y = get_batch(id_data, id_count, block_size, device)
