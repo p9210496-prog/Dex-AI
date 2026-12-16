@@ -106,24 +106,29 @@ def get_balanced_batch(id_data: torch.Tensor, en_data: torch.Tensor, batch_size:
 @torch.no_grad()
 def estimate_loss(model, train_id, train_en, val_id, val_en, batch_size,
                   block_size, eval_iters, device):
+    if batch_size < 2 or eval_iters < 1:
+        raise ValueError("batch_size must be at least 2 and eval_iters must be positive.")
+    was_training = model.training
     model.eval()
     result = {}
-    for split_name, id_source, en_source in (
-        ("train", train_id, train_en),
-        ("validation", val_id, val_en),
-    ):
-        language_losses = {"id": [], "en": []}
-        for _ in range(eval_iters):
-            for language, source in (("id", id_source), ("en", en_source)):
-                x, y = get_batch(source, max(1, batch_size // 2), block_size, device)
-                _, loss = model(x, y)
-                language_losses[language].append(float(loss.item()))
-        id_loss = sum(language_losses["id"]) / len(language_losses["id"])
-        en_loss = sum(language_losses["en"]) / len(language_losses["en"])
-        result[f"{split_name}_id"] = id_loss
-        result[f"{split_name}_en"] = en_loss
-        result[split_name] = (id_loss + en_loss) / 2.0
-    model.train()
+    try:
+        for split_name, id_source, en_source in (
+            ("train", train_id, train_en),
+            ("validation", val_id, val_en),
+        ):
+            language_losses = {"id": [], "en": []}
+            for _ in range(eval_iters):
+                for language, source in (("id", id_source), ("en", en_source)):
+                    x, y = get_batch(source, max(1, batch_size // 2), block_size, device)
+                    _, loss = model(x, y)
+                    language_losses[language].append(float(loss.item()))
+            id_loss = sum(language_losses["id"]) / len(language_losses["id"])
+            en_loss = sum(language_losses["en"]) / len(language_losses["en"])
+            result[f"{split_name}_id"] = id_loss
+            result[f"{split_name}_en"] = en_loss
+            result[split_name] = (id_loss + en_loss) / 2.0
+    finally:
+        model.train(was_training)
     return result
 
 
